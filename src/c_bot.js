@@ -63,7 +63,7 @@ class Bot{constructor(G,b,x,z,yaw,brain,o={}){this.team=o.team??0;b.parts=solid(
    if(d>.001){this.p.x=nx+dx/d*rr;this.p.z=nz+dz/d*rr}else{const o=[[b.x0-rr,'x'],[b.x1+rr,'x'],[b.z0-rr,'z'],[b.z1+rr,'z']].sort((a,c)=>Math.abs(this.p[a[1]]-a[0])-Math.abs(this.p[c[1]]-c[0]))[0];this.p[o[1]]=o[0]}this.bump=.2}
   this.bump=Math.max(0,(this.bump||0)-dt);
   if(this.p.y<=fl){if(this.v.y<-14)G.puff(this.p.clone(),1.300,'#ffffff');this.p.y=fl;this.v.y=Math.max(0,this.v.y);this.ground=true}else if(this.p.y>fl+.3)this.ground=false;
-  if(foe?.p&&(G.kind=='battle'||this.team||Object.keys(GUN).some(w=>I.use[w]))){let a=Math.atan2(foe.p.x-this.p.x,foe.p.z-this.p.z)-this.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));this.yaw+=a*Math.min(1,9*dt)}else if(ml>.1){let a=Math.atan2(I.mx,I.mz)-this.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));this.yaw+=a*Math.min(1,9*dt)}
+  const fq=foe&&(foe.p||(G.me==this&&G.atk==foe?foe:null));if(fq&&(G.kind=='battle'||this.team||Object.keys(GUN).some(w=>I.use[w]))){let a=Math.atan2(fq.x-this.p.x,fq.z-this.p.z)-this.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));this.yaw+=a*Math.min(1,9*dt)}else if(ml>.1){let a=Math.atan2(I.mx,I.mz)-this.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));this.yaw+=a*Math.min(1,9*dt)}
   if(!this.guard)for(const w in GUN)if(this.R.guns[w]&&(I.use[w]||foe))this.fire(w,foe,dt,go(w));
   this.swing=Math.max(0,this.swing-dt*3.200);this.aim=Math.max(0,this.aim-dt*2);const hs=Math.hypot(this.v.x,this.v.z);this.walk+=((this.ground?clamp(hs/6,0,1):0)-this.walk)*Math.min(1,10*dt);this.fly+=((this.ground?0:1)-this.fly)*Math.min(1,7*dt);
   this.R.drop=(this.R.drop||0)+((this.dropTo||0)-(this.R.drop||0))*Math.min(1,6*dt);

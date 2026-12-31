@@ -94,7 +94,7 @@ limbS:{n:'Stud limb',k:1,w:1,d:1,h:7,clip:1,ball:1,half:1,g:s=>{limbG(s,7,'beam'
 ankle:{n:'Ankle',k:1,w:1,d:1,h:2,ball:1,half:1,g:s=>s.box('main',.9,.36,.9,0,.19,0).box('main',.2,.6,.6,-.38,.62,0).box('main',.2,.6,.6,.38,.62,0).ball('beam',.32,0,.8,0)},
 neck:{n:'Neck',k:1,w:1,d:1,h:2,ball:1,neck:1,half:1,g:s=>s.box('main',.2,.6,.6,-.4,.3,0).box('main',.2,.6,.6,.4,.3,0).ball('beam',.34,0,.4,0).cyl('beam',.14,.4,0,.65,0)},
 sface:{n:'Stud face',k:1,w:2,d:1,h:8,clip:1,g:s=>{for(const x of[-.5,.5])s.box('main',.97,2.200,.38,x,2.080,-.3);s.box('beam',1.96,.95,.38,0,.49,-.3);for(const x of[-.5,.5]){ring(s,'main',x,2.120,-.11);ring(s,'beam',x,.5,-.11)}}},
-cap:{n:'Cap',k:1,w:2,d:4,h:2,hinge:1,sp:[0,.32,-.35],g:s=>{s.box('c:gray',1.96,.38,1.500,0,.2,-1.250);for(const x of[-.5,.5])s.cyl('c:gray',.3,.2,x,.48,-1.500);s.cyl('c:gray@',.26,1.500,0,0,0,'x').box('c:gray@',1,.2,.5,0,0,.3).box('c:gray@',.97,.36,1.960,-.5,-.02,1.350).box('c:gray@',.97,.36,1.960,.5,-.02,1.350).box('main@',1.960,.36,1.960,0,.35,1.350)}},
+cap:{n:'Cap',k:1,w:2,d:4,h:2,hinge:1,flip:[-3,.32],sp:[0,.32,-.35],g:s=>{s.box('c:gray',1.96,.38,1.500,0,.2,-1.250);for(const x of[-.5,.5])s.cyl('c:gray',.3,.2,x,.48,-1.500);s.cyl('c:gray@',.26,1.500,0,0,0,'x').box('c:gray@',1,.2,.5,0,0,.3).box('c:gray@',.97,.36,1.960,-.5,-.02,1.350).box('c:gray@',.97,.36,1.960,.5,-.02,1.350).box('main@',1.960,.36,1.960,0,.35,1.350)}},
 
 /* panels: hug the side of whatever they touch, studs facing out */
 pan1:{n:'Side 1 x 2',k:4,w:1,d:1,h:5,clip:1,face:1,half:1,g:s=>panel(s,1,5,[[0,.5],[0,1.500]])},
@@ -137,7 +137,9 @@ function partMesh(t,c,over){const d=D[t],g=geo(t),o=new THREE.Group();let sp;
  o.userData.spin=d.hinge?null:sp;o.userData.hinge=d.hinge?sp:null;return o}
 
 D.fist={n:'Punch',k:9,w:1,d:1,h:1,melee:1};
-const setHinge=(m,p)=>{const h=m.userData.hinge;if(h)h.quaternion.set(...(p.q||[0,0,0,1]));return m};
+/* a clip hinge only swings one way: keep just the up-and-down part of any bend */
+const flipQ=(p,q)=>{const f=D[p.t].flip;if(!f||!q)return q;let a=2*Math.atan2(q[0],q[3]);a=clamp(Math.atan2(Math.sin(a),Math.cos(a)),...f);return[Math.sin(a/2),0,0,Math.cos(a/2)]};
+const setHinge=(m,p)=>{const h=m.userData.hinge;if(h)h.quaternion.set(...(flipQ(p,p.q)||[0,0,0,1]));return m};
 /* a part in a robot: {t,x,y,z,r,c}: x,z = corner in studs, y in plates */
 const foot=(t,r)=>r%2?[D[t].d,D[t].w]:[D[t].w,D[t].d];
 const box=p=>{const[w,d]=foot(p.t,p.r);return{x0:p.x,x1:p.x+w,z0:p.z,z1:p.z+d,y0:p.y,y1:p.y+D[p.t].h,v:p.v}};
@@ -153,7 +155,7 @@ const onBack=(p,a,b)=>[a.z0==b.z1,a.x0==b.x1,a.z1==b.z0,a.x1==b.x0][p.r],backs=(
 
 /* what a piece does. do = {k: job, w: when, a: shot, s: size 0-2} is what the builder chose */
 const JOBS={none:['x','Nothing'],blaster:['blaster','Blaster'],laser:['laser','Laser'],rocket:['rocket','Rocket'],cannon:['cannon','Cannon'],glove:['glove','Punch'],sword:['sword','Slash'],saw:['saw','Saw'],shield:['shield','Shield'],jet:['jet','Fly'],dash:['speed','Zoom'],spring:['jump','Big jump'],wings:['wings','Glide'],magnet:['magnet','Magnet'],heal:['heal','Fix me'],core:['core','More power'],ant:['aim','Better aim']};
-const WHEN={press:['stick','I press'],near:['near','They get close'],hit:['crack','I get hit'],auto:['clock','By itself']},SHOTS=['ball','fire','ice','zap'],GUNK=['blaster','laser','rocket','cannon','glove','sword','saw'],PRESSY=[...GUNK,'shield','jet','dash','magnet','heal'];
+const WHEN={press:['tap','I tap'],near:['near','Enemy is close'],hit:['crack','I get hit'],auto:['clock','By itself']},WHENT={press:'You tap its button, or tap an enemy',near:'It goes off when an enemy is close',hit:'It goes off when you get hit',auto:'It keeps going off all by itself'},SHOTS=['ball','fire','ice','zap'],GUNK=['blaster','laser','rocket','cannon','glove','sword','saw'],PRESSY=[...GUNK,'shield','jet','dash','magnet','heal'];
 const job=p=>p.do?p.do.k:D[p.t].jet?'jet':p.t,when=p=>p.do?.w||'press';
 
 /* ---------- the brain: works out legs, arms, head and powers from the shape ---------- */
@@ -202,7 +204,7 @@ function rig(parts){const R=understand(parts),root=new THREE.Group(),B=R.B;R.roo
  R.height=Math.max(...B.map(b=>b.y1))*U-lo;R.radius=clamp(Math.max(...mb.map(b=>Math.max(Math.abs(b.x0-x),Math.abs(b.x1-x)))),1,5)*.85;R.lo=lo;
  const grp=piv=>{const g=new THREE.Group();g.position.copy(piv).sub(O);torso.add(g);return g};
  const home=parts.map(()=>[torso,O]);
- const rest=(g,k)=>{const q=parts[k]?.q;g.userData.key=k;g.userData.rest=new THREE.Quaternion(...(q||[0,0,0,1]))};R.segOf=parts.map(()=>null);
+ const rest=(g,k)=>{const q=parts[k]&&flipQ(parts[k],parts[k].q);g.userData.key=k;g.userData.flip=parts[k]&&D[parts[k].t].flip;g.userData.rest=new THREE.Quaternion(...(q||[0,0,0,1]))};R.segOf=parts.map(()=>null);
  R.limbs.forEach((l,i)=>{l.g=grp(l.piv);rest(l.g,l.ball?l.ball.b:Math.min(...l.parts));l.sub=[];if(l.ball)l.ball.g=l.g;l.ph=l.kind=='leg'?((l.side>0?0:1)+(l.piv.z>z+.6?1:0))*Math.PI:0;l.parts.forEach(i=>home[i]=[l.g,l.piv])});
  if(R.head){R.head.g=grp(R.head.piv);rest(R.head.g,R.head.ball?R.head.ball.b:Math.min(...R.head.parts));if(R.head.ball)R.head.ball.g=R.head.g;R.head.parts.forEach(i=>home[i]=[R.head.g,R.head.piv])}
  for(const s of R.balls)if(s.up){s.g=new THREE.Group();s.g.position.copy(s.piv).sub(s.up.piv);s.up.g.add(s.g);rest(s.g,s.b);s.sub.forEach(i=>home[i]=[s.g,s.piv]);const l=R.limbs.find(l=>l.parts.includes(s.b));if(l)l.sub.push(s)}

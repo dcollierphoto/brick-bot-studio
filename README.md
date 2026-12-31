@@ -1,2 +1,7 @@
-# brick-bot-studio
-Build and battle brick robots
+# Brick bot studio
+
+Build brick robots, bend their joints, give each piece a power, then battle them or explore a brick town.
+
+- `index.html` is the whole game. Open it in a browser to play.
+- `src/` holds the same code in readable pieces. Run `bash build.sh` inside `src/` to rebuild `index.html`.
+- Robots are saved in the browser on the device you play on.

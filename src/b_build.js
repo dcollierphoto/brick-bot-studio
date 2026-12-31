@@ -1,0 +1,205 @@
+
+/* ---------- stage ---------- */
+const canvas=$('c'),R3=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+R3.toneMapping=THREE.NeutralToneMapping;R3.toneMappingExposure=1.05;R3.shadowMap.enabled=true;R3.shadowMap.type=THREE.PCFSoftShadowMap;R3.setClearColor(0,0);
+const env=(()=>{const s=new THREE.Scene(),b=(c,i,w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(x,y,z);s.add(m)};b('#9fc4dd',.55,40,24,40,0,6,0);b('#ffffff',7,12,.2,8,4,15,2);b('#ffffff',4,.2,8,12,-17,7,4);b('#fff1d0',3,10,6,.2,8,7,17);b('#7fa46a',.5,38,.2,38,0,-5,0);const g=new THREE.PMREMGenerator(R3),t=g.fromScene(s,.03).texture;return t})();
+function light(scene,size){scene.environment=env;scene.environmentIntensity=.75;const h=new THREE.HemisphereLight('#ffffff','#8fb56a',.7),d=new THREE.DirectionalLight('#fff4dd',2.3);d.position.set(-14,30,20);d.castShadow=true;d.shadow.mapSize.set(2048,2048);d.shadow.bias=-.0004;d.shadow.normalBias=.03;const c=d.shadow.camera;c.left=c.bottom=-size;c.right=c.top=size;c.near=1;c.far=110;scene.add(h,d,d.target);return d}
+function sky(scene){const g=new THREE.SphereGeometry(190,24,16),m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=clamp(p.y*1.5+.12,0.,1.);gl_FragColor=vec4(mix(vec3(.62,.87,.98),vec3(.13,.55,.88),h),1.);}'});const s=new THREE.Mesh(g,m);scene.add(s);return s}
+const studGeo=new THREE.CylinderGeometry(.3,.3,.2,12);
+function plate(scene,w,d,c,y=0){const b=new THREE.Mesh(new THREE.BoxGeometry(w,.4,d),std(c,{roughness:.4}));b.position.y=y-.2;b.receiveShadow=true;scene.add(b);const im=new THREE.InstancedMesh(studGeo,b.material,w*d),m=new THREE.Matrix4();let i=0;for(let x=0;x<w;x++)for(let z=0;z<d;z++)im.setMatrixAt(i++,m.makeTranslation(x-w/2+.5,y+.1,z-d/2+.5));im.receiveShadow=true;scene.add(im);return im}
+const cam=new THREE.PerspectiveCamera(38,1,.3,400);
+let W=1,H=1;
+function size(){W=innerWidth;H=innerHeight;R3.setPixelRatio(Math.min(devicePixelRatio||1,1.75));R3.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+
+/* pictures of parts and robots, taken with the same renderer */
+const shotScene=new THREE.Scene();light(shotScene,20);const shotCam=new THREE.PerspectiveCamera(26,1,.1,200),tmpC=document.createElement('canvas');
+function shots(list,w=200,h=170){const pr=R3.getPixelRatio(),out=[];R3.setPixelRatio(1);R3.setSize(w,h,false);shotCam.aspect=w/h;shotCam.updateProjectionMatrix();tmpC.width=w;tmpC.height=h;const q=tmpC.getContext('2d');
+ for(const o of list){shotScene.add(o);const b=new THREE.Box3().setFromObject(o),c=b.getCenter(V()),r=b.getSize(V()).length()/2;const k=r/Math.sin(13*Math.PI/180)*.98/Math.min(1,w/h);shotCam.position.copy(c).add(V(.62,.45,1).normalize().multiplyScalar(k));shotCam.lookAt(c);R3.render(shotScene,shotCam);q.clearRect(0,0,w,h);q.drawImage(canvas,0,0);out.push(tmpC.toDataURL('image/png'));shotScene.remove(o)}
+ R3.setPixelRatio(pr);R3.setSize(W,H,false);return out}
+const PIC=new Map;
+function botPic(b){const k=JSON.stringify(b.parts);if(!PIC.has(k)){if(!b.parts.length)return '';const R=rig(solid(b.parts)),g=R.root;rests(R);PIC.set(k,shots([g],300,300)[0])}return PIC.get(k)}
+
+/* ---------- sound: little plastic clicks and pops ---------- */
+let AC,quiet=false;try{quiet=localStorage.bb_quiet=='1'}catch{}
+function wakeSound(){try{AC??=new(window.AudioContext||webkitAudioContext)();if(AC.state=='suspended')AC.resume()}catch{}}
+addEventListener('pointerdown',wakeSound,true);
+function snd(k){if(quiet||!AC)return;const t=AC.currentTime,tone=(f,f2,d,v,ty='triangle',at=0)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t+at);o.frequency.exponentialRampToValueAtTime(f2,t+at+d);g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+d);o.connect(g).connect(AC.destination);o.start(t+at);o.stop(t+at+d)},
+ noise=(d,v,f)=>{const b=AC.createBuffer(1,AC.sampleRate*d|0,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;const s=AC.createBufferSource(),g=AC.createGain(),q=AC.createBiquadFilter();q.type='lowpass';q.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(q).connect(g).connect(AC.destination);s.start()};
+ ({snap(){noise(.04,.5,5000);tone(900,500,.05,.12)},off(){noise(.05,.3,2500);tone(420,240,.07,.1)},no(){tone(190,140,.12,.12)},shot(){tone(760,220,.12,.09,'square')},boom(){noise(.45,.7,900);tone(120,40,.4,.3)},hit(){noise(.09,.4,3000)},whoosh(){noise(.18,.25,1400)},rocket(){noise(.3,.3,1800)},gold(){tone(880,880,.09,.14);tone(1320,1320,.16,.14,'triangle',.08)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,f,.2,.14,'triangle',i*.12))},beep(){tone(520,520,.12,.14)}})[k]?.()}
+
+/* ---------- saving: this device, and the page's shared store when signed in ---------- */
+let bots=[],DB=null;const uid=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+try{bots=JSON.parse(localStorage.bb_bots||'[]').filter(b=>b&&b.id).map(b=>({...b,parts:tidy(b.parts)}))}catch{}
+const keep=()=>{try{localStorage.bb_bots=JSON.stringify(bots)}catch{}};
+const queue={},busy={};
+function push(b){keep();if(!DB)return;queue[b.id]=b;clearTimeout(push.t);push.t=setTimeout(flush,1200)}
+async function flush(){for(const id in queue){if(busy[id])continue;const b=queue[id];delete queue[id];busy[id]=1;try{await DB.doc('bots/'+id).set({name:b.name,parts:JSON.stringify(b.parts),brain:b.brain||'near',ammo:b.ammo||'ball',at:b.at||0,gone:!!b.gone})}catch(e){if(e?.code=='rate_limited'){queue[id]??=b}}busy[id]=0}if(Object.keys(queue).length)setTimeout(flush,3000)}
+(async()=>{try{DB=await window.claude?.use?.('db');if(!DB)return;let first=true;DB.collection('bots').onSnapshot(s=>{for(const d of s.docs){const v=d.data(),o=bots.find(b=>b.id==d.id);if(o&&(o.at||0)>=(v.at||0))continue;let parts=[];try{parts=tidy(JSON.parse(v.parts))}catch{}const n={id:d.id,name:String(v.name||'Robot').slice(0,18),parts,brain:v.brain,ammo:v.ammo,at:+v.at||0,gone:!!v.gone};if(o)Object.assign(o,n);else bots.push(n);if(cur.id==d.id&&!n.gone&&mode=='build'&&!grab){cur=clone(n);hist=[];fut=[];show()}}
+  if(first&&!s.metadata?.fromCache){first=false;for(const b of bots){const d=s.docs.find(d=>d.id==b.id);if(!d||(+d.data().at||0)<(b.at||0))queue[b.id]=b}flush()}keep();if($('garage').open)cards()},()=>{})}catch{}})();
+const mine=()=>bots.filter(b=>!b.gone&&b.parts.length).sort((a,b)=>(b.at||0)-(a.at||0)),everyone=()=>[...mine(),...START];
+const clone=b=>JSON.parse(JSON.stringify(b));
+
+/* ---------- workshop ---------- */
+let mode='build',cur,tool='add',sel={t:'b42',r:0},color='red',mir=true,xray=false,cat=0,hist=[],fut=[],grab=null,awake=0,lastKnow={};
+const WS=new THREE.Scene();sky(WS);const wsLight=light(WS,22);WS.environmentIntensity=1.05;plate(WS,24,24,'#1e9440');
+{const f=new THREE.Mesh(new THREE.CircleGeometry(150,40),std('#f2b84b',{roughness:.9}));f.rotation.x=-Math.PI/2;f.position.y=-.42;f.receiveShadow=true;WS.add(f);
+ /* front marker: a big arrow so he knows which way the robot faces */
+ const s=new THREE.Shape([[-1.2,0],[1.2,0],[0,1.5]].map(p=>new THREE.Vector2(...p)));const a=new THREE.Mesh(new THREE.ShapeGeometry(s),std('#fff',{roughness:.6}));a.rotation.x=-Math.PI/2;a.rotation.z=Math.PI;a.position.set(0,-.38,13);WS.add(a);
+ /* spilled bricks around the baseplate */
+ let q=7;const rr=()=>(q=(q*16807)%2147483647)/2147483647;for(let i=0;i<46;i++){const a=rr()*6.28,d=19+rr()*24,m=partMesh(['b22','b42','b21','p42','s22','r22','b32','c11'][rr()*8|0],Object.keys(COL)[rr()*7|0]);m.position.set(Math.cos(a)*d,-.4,Math.sin(a)*d-3);m.rotation.y=rr()*6;m.scale.setScalar(1.500);WS.add(m)}}
+let body=new THREE.Group();WS.add(body);const ghost=new THREE.Group();WS.add(ghost);
+const okM=new THREE.MeshStandardMaterial({color:'#fff',transparent:true,opacity:.6,emissive:'#ffffff',emissiveIntensity:.12}),noM=new THREE.MeshBasicMaterial({color:'#ff2222',transparent:true,opacity:.45});
+const dimM=new THREE.MeshStandardMaterial({color:'#e4ecf2',roughness:.5,transparent:true,opacity:.5}),pickM=new THREE.MeshStandardMaterial({color:'#ffcd1c',emissive:'#ff9d00',emissiveIntensity:.25,roughness:.3});let picked=[];
+const XR={leg:'blue',arm:'green',head:'yellow',body:'white',loose:'black'};
+const orbit={a:.55,e:.32,d:34,y:4.500};
+function wsCam(){const small=W<=760,ox=small?0:138,oy=small?100:0;cam.fov=38;cam.setViewOffset(W,H,ox,oy,W,H);const k=orbit.d*(small?1.35*Math.max(1,.62/(W/H)):Math.max(1,1.25/(W/H)));cam.position.set(Math.sin(orbit.a)*Math.cos(orbit.e)*k,orbit.y+Math.sin(orbit.e)*k,Math.cos(orbit.a)*Math.cos(orbit.e)*k);cam.lookAt(0,orbit.y,0)}
+let poser=null;function stand(){poser.root.position.copy(poser.O);const b=new THREE.Box3().setFromObject(poser.root,true);poser.root.position.y-=b.min.y}
+function draw(){WS.remove(body);body=new THREE.Group();poser=null;if((tool=='pose'||tool=='power')&&cur.parts.length){poser=rig(solid(cur.parts));rests(poser);if(tool=='power')poser.mesh.forEach((m,i)=>{const p=poser.parts[i],j=job(p),on=JOBS[j]&&j!='none',me=picked.some(q=>same(q,p));if(me||!on)m.traverse(o=>{if(o.isMesh)o.material=me?pickM:dimM})});body.add(poser.root);stand();WS.add(body);return}const U0=xray?understand(cur.parts):null;cur.parts.forEach((p,i)=>body.add(seat(partMesh(p.t,xray?XR[U0.role[i]]:p.c),p)));WS.add(body)}
+function show(){draw();know();$('name').value=cur.name;ammoRow()}
+let saveT;function changed(){if(cur.starter){cur.id=uid();delete cur.starter}cur.at=Date.now();const i=bots.findIndex(b=>b.id==cur.id),c=clone(cur);if(i<0)bots.push(c);else bots[i]=c;push(c);try{localStorage.bb_last=cur.id}catch{}show()}
+function edit(f){const before=JSON.stringify(cur.parts);f();if(JSON.stringify(cur.parts)==before)return false;hist.push(before);if(hist.length>80)hist.shift();fut=[];changed();return true}
+function step(a,b){if(!a.length)return snd('no');b.push(JSON.stringify(cur.parts));cur.parts=JSON.parse(a.pop());picked=picked.map(q=>cur.parts.find(p=>same(p,q))).filter(Boolean);if(tool=='power')powers();snd('off');changed()}
+function know(){const s=understand(cur.parts).stats,L=[['heart',s.v?s.hp:0,'Toughness'],['speed',Math.round(s.speed*10),'Speed']];
+ if(s.wheels)L.push(['wheel',s.wheels,'Wheels']);else L.push(['legs',s.legs,'Legs']);L.push(['arms',s.arms,'Arms']);
+ for(const[k,i,n]of[['jet','jet','Can fly'],['wings','wings','Glides'],['spring','jump','Super jump'],['blaster','blaster','Blaster'],['laser','laser','Laser'],['rocket','rocket','Rockets'],['cannon','cannon','Cannon'],['sword','sword','Sword'],['saw','saw','Buzz saw'],['glove','glove','Punch'],['shield','shield','Shield'],['core','core','Extra power'],['ant','aim','Better aim'],['dash','speed','Zoom'],['magnet','magnet','Magnet'],['heal','heal','Fix me']])if(s.c[k])L.push([i,s.c[k],n,k]);
+ $('know').innerHTML=L.map(([i,n,t])=>`<span title="${t}" class="${n?'':'off'} ${n>(lastKnow[i]||0)&&!['heart','speed'].includes(i)&&lastKnow.ok?'new':''}">${ic(i)}${n}</span>`).join('');lastKnow={ok:1};L.forEach(([i,n])=>lastKnow[i]=n)}
+
+/* finding where a brick goes */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function boxRay(o,d,b){let t0=0,t1=1e9,ax=-1;const lo=[b.x0,b.y0,b.z0],hi=[b.x1,b.y1,b.z1],O=[o.x,o.y,o.z],Q=[d.x,d.y,d.z];for(let i=0;i<3;i++){if(Math.abs(Q[i])<1e-7){if(O[i]<lo[i]||O[i]>hi[i])return null;continue}let a=(lo[i]-O[i])/Q[i],c=(hi[i]-O[i])/Q[i];if(a>c)[a,c]=[c,a];if(a>t0){t0=a;ax=i}if(c<t1)t1=c;if(t0>t1)return null}if(ax<0)return null;const n=[0,0,0];n[ax]=-Math.sign(Q[ax]);return{t:t0,n}}
+function look(x,y){ndc.set(x/W*2-1,1-y/H*2);ray.setFromCamera(ndc,cam);const o=ray.ray.origin,d=ray.ray.direction;let best=null;cur.parts.forEach((p,i)=>{const b=box(p),h=boxRay(o,d,{...b,y0:b.y0*U,y1:b.y1*U});if(h&&(!best||h.t<best.t))best={...h,i}});
+ if(d.y<0){const t=-o.y/d.y,p=o.clone().addScaledVector(d,t);if(Math.abs(p.x)<=12&&Math.abs(p.z)<=12&&(!best||t<best.t))best={t,n:[0,1,0],i:-1}}
+ if(best)best.p=o.clone().addScaledVector(d,best.t);return best}
+const twin=p=>{const[w]=foot(p.t,p.r);return{...p,x:-(p.x+w),r:p.r%2?4-p.r:p.r}},same=(a,b)=>a.t==b.t&&a.x==b.x&&a.y==b.y&&a.z==b.z;
+function spot(t,r,h){if(!h)return null;if(D[t].face&&(h.n[0]||h.n[2]))r=h.n[0]>0?1:h.n[0]<0?3:h.n[2]<0?2:0;const hf=D[t].half?2:1,J=v=>Math.round(v*hf)/hf,[w,d]=foot(t,r),hh=D[t].h,B=cur.parts.map(box),[nx,ny,nz]=h.n,p=h.p,on=h.i>=0?B[h.i]:null;
+ let x=nx>0?on.x1:nx<0?on.x0-w:J(p.x-w/2),z=nz>0?on.z1:nz<0?on.z0-d:J(p.z-d/2),y=ny>0?(on?on.y1:0):ny<0?Math.round(p.y/U)-hh:Math.round(p.y/U-hh/2);
+ if(hf==1){x=Math.round(x);z=Math.round(z)}y=Math.max(0,y);let best=null;const q={t,r};
+ for(let dy=-7;dy<=7;dy++)for(let dx=-2;dx<=2;dx+=1/hf)for(let dz=-2;dz<=2;dz+=1/hf){const c=Math.abs(dx)*1.100+Math.abs(dz)*1.100+Math.abs(dy)*.45+(nx||nz?0:Math.abs(dy)*.6);if(best&&c>=best.c||c>4.200)continue;q.x=x+dx;q.y=y+dy;q.z=z+dz;if(q.y<0||q.y+hh>62||Math.abs(q.x+w/2)>12||Math.abs(q.z+d/2)>12)continue;
+  if(mir&&q.x<0&&q.x+w>0&&(w%2==0||hf==2)&&q.x!=-w/2&&Math.abs(q.x+w/2)<=1)continue;
+  const b=box(q);if(B.some(o=>hits(o,b)))continue;if(q.y>0&&!cur.parts.some((o,i)=>joins(q,o,b,B[i])))continue;best={x:q.x,y:q.y,z:q.z,c}}
+ return best&&{t,r,x:best.x,y:best.y,z:best.z}}
+const pair=p=>{if(!mir)return[p];const m=twin(p);return same(m,p)||hits(box(m),box(p))||cur.parts.some(o=>hits(box(o),box(m)))?[p]:[p,m]};
+function setGhost(p,bad){ghost.clear();if(!p)return;for(const q of bad?[p]:pair(p))ghost.add(seat(partMesh(q.t,color,bad?noM:okM),q))}
+let aim=null;
+function hover(x,y,t=sel.t,r=sel.r){const h=look(x,y);aim=spot(t,r,h);if(aim)setGhost(aim);else if(h&&h.i>=0){const[w,d]=foot(t,r);setGhost({t,r,x:Math.round(h.p.x-w/2),y:Math.round(h.p.y/U),z:Math.round(h.p.z-d/2)},true)}else setGhost(null);return aim}
+function put(c=color){if(!aim){snd('no');return false}const a=pair({...aim,c}).map(p=>({...p,c}));if(cur.parts.length+a.length>300){say('That is a lot of bricks! 300 is the most.');return false}edit(()=>cur.parts.push(...a));snd('snap');aim=null;setGhost(null);return true}
+const withTwin=i=>{const p=cur.parts[i],o=[i];if(mir){const m=twin(p),j=cur.parts.findIndex((q,k)=>k!=i&&same(q,m));if(j>=0)o.push(j)}return o};
+
+/* bending joints: the part you grab swings round its ball, in the plane you are looking at */
+function hitPart(x,y){if(!poser)return -1;ndc.set(x/W*2-1,1-y/H*2);ray.setFromCamera(ndc,cam);poser.root.updateMatrixWorld(true);let best=null;for(const m of poser.mesh)if(m){const h=ray.intersectObject(m,true)[0];if(h&&(!best||h.distance<best.d))best={d:h.distance,i:m.userData.i}}return best?cur.parts.findIndex(p=>same(p,poser.parts[best.i])):-1}
+function grabLimb(x,y){if(!poser)return null;ndc.set(x/W*2-1,1-y/H*2);ray.setFromCamera(ndc,cam);poser.root.updateMatrixWorld(true);let best=null;for(const m of poser.mesh)if(m){const h=ray.intersectObject(m,true)[0];if(h&&(!best||h.distance<best.d))best={d:h.distance,i:m.userData.i}}
+ const g=best&&poser.segOf[best.i];if(!g)return null;const key=g.userData.key,list=[{g,s:1}];if(mir){const p=poser.parts[key],m=twin(p),j=poser.parts.findIndex((q,k)=>k!=key&&same(q,m)),t=j>=0&&[...poser.hinges,...poser.limbs.flatMap(l=>[l.g,...l.sub.map(s=>s.g)])].find(q=>q.userData.key==j);if(t)list.push({g:t,s:-1})}
+ const c=g.getWorldPosition(V()).project(cam);return{list,g,cx:(c.x+1)/2*W,cy:(1-c.y)/2*H,a:null}}
+function bendTo(o,x,y){const a=Math.atan2(o.cy-y,x-o.cx);if(o.a==null)o.a=Math.atan2(o.cy-press.y,press.x-o.cx);let d=a-o.a;d=Math.atan2(Math.sin(d),Math.cos(d));o.a=a;if(Math.hypot(x-o.cx,y-o.cy)<12)return;const pq=o.g.parent.getWorldQuaternion(new THREE.Quaternion()),ax=cam.getWorldDirection(V()).negate().applyQuaternion(pq.invert()),dq=new THREE.Quaternion().setFromAxisAngle(ax,d);
+ o.g.quaternion.premultiply(dq).normalize();if(o.list[1]){const q=o.g.quaternion;o.list[1].g.quaternion.set(q.x,-q.y,-q.z,q.w)}stand()}
+function savePose(o){const ps=poser.parts,set=o.list.map(l=>[cur.parts.findIndex(p=>same(p,ps[l.g.userData.key])),l.g.quaternion.toArray().map(v=>+v.toFixed(4))]);edit(()=>set.forEach(([i,q])=>{if(i>=0)cur.parts[i]={...cur.parts[i],q}}));snd('snap')}
+const ptr=new Map();let press=null;
+const lift=e=>e.pointerType=='mouse'?0:54;
+canvas.addEventListener('pointerdown',e=>{document.activeElement?.blur?.();if(mode!='build')return PLAY?.down?.(e);awake=0;canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size>1){if(grab)dropBack();press=null;setGhost(null);return}
+ if(tool=='pose'){const g=e.button==2?null:grabLimb(e.clientX,e.clientY);press={x:e.clientX,y:e.clientY,h:null,move:false,pose:g};if(g)snd('off');return}
+ if(tool=='power'){press={x:e.clientX,y:e.clientY,h:null,move:false,tap:1};return}
+ const h=look(e.clientX,e.clientY);press={x:e.clientX,y:e.clientY,h,move:false,right:e.button==2,touch:e.pointerType!='mouse'};
+ if(press.right)return;
+ if(tool=='hand'&&h&&h.i>=0){const is=withTwin(h.i),p=cur.parts[h.i];grab={before:JSON.stringify(cur.parts),p:{...p}};cur.parts=cur.parts.filter((_,i)=>!is.includes(i));draw();snd('off');hover(e.clientX,e.clientY,p.t,p.r)}
+ else if(tool=='add'&&press.touch)hover(e.clientX,e.clientY)});
+canvas.addEventListener('pointermove',e=>{if(mode!='build')return PLAY?.move?.(e);const q=ptr.get(e.pointerId);
+ if(!q){if(tool=='add'&&e.pointerType=='mouse'&&!drag)hover(e.clientX,e.clientY);return}
+ const dx=e.clientX-q.x,dy=e.clientY-q.y;
+ if(ptr.size==2){const[a,b]=[...ptr.values()],d0=Math.hypot(a.x-b.x,a.y-b.y);q.x=e.clientX;q.y=e.clientY;const d1=Math.hypot(a.x-b.x,a.y-b.y);orbit.d=clamp(orbit.d*d0/Math.max(20,d1),12,70);orbit.a-=dx*.003;orbit.y=clamp(orbit.y+dy*.012,0,18);return}
+ q.x=e.clientX;q.y=e.clientY;if(!press)return;if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>9)press.move=true;
+ if(press.pose){bendTo(press.pose,e.clientX,e.clientY);return}
+ if(grab){hover(e.clientX,e.clientY-lift(e),grab.p.t,grab.p.r);return}
+ if(!press.move)return;
+ if(tool=='add'&&press.touch&&press.h?.i>=0){hover(e.clientX,e.clientY-lift(e));return}
+ if((tool=='erase'||tool=='paint')&&press.h?.i>=0&&!press.right){const h=look(e.clientX,e.clientY);if(tool=='paint'&&h?.i>=0)paint(h.i);return}
+ setGhost(null);aim=null;orbit.a-=dx*.008;orbit.e=clamp(orbit.e+dy*.006,-.25,1.45)});
+function dropBack(){cur.parts=JSON.parse(grab.before);grab=null;draw();know()}
+function up(e){if(mode!='build')return PLAY?.up?.(e);if(!ptr.delete(e.pointerId)||!press)return;const p=press;press=null;if(p.pose){if(p.move)savePose(p.pose);return}if(p.tap){if(!p.move){const i=hitPart(e.clientX,e.clientY);if(i>=0){picked=withTwin(i).map(j=>cur.parts[j]);snd('snap')}else picked=[];draw();powers()}return}
+ if(grab){const g=grab;if(aim){const a=pair({...aim,c:g.p.c}).map(q=>({...q,c:g.p.c}));grab=null;const now=[...cur.parts,...a];cur.parts=JSON.parse(g.before);edit(()=>cur.parts=now)||show();snd('snap')}else{dropBack();snd('no')}aim=null;setGhost(null);return}
+ if(p.right)return;
+ if(tool=='add'){if(!p.move||(p.touch&&p.h?.i>=0)){if(!p.touch||!aim)hover(e.clientX,e.clientY-(p.move?lift(e):0));if(aim||p.h)put()}return}
+ if(p.move||!p.h||p.h.i<0)return;
+ if(tool=='erase'){const is=withTwin(p.h.i);edit(()=>cur.parts=cur.parts.filter((_,i)=>!is.includes(i)));snd('off')}
+ if(tool=='paint')paint(p.h.i)}
+function paint(i){if(edit(()=>withTwin(i).forEach(j=>cur.parts[j].c=color)))snd('snap')}
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);if(grab)dropBack();press=null;aim=null;setGhost(null);PLAY?.up?.(e)});
+canvas.addEventListener('pointerleave',()=>{if(!ptr.size&&!drag){setGhost(null);aim=null}});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(mode=='build')orbit.d=clamp(orbit.d*Math.exp(e.deltaY*.001),12,70)},{passive:false});
+
+/* dragging a part out of the tray */
+let drag=null;
+$('parts').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b)drag={t:b.dataset.t,x:e.clientX,y:e.clientY,out:false,touch:e.pointerType!='mouse'}});
+addEventListener('pointermove',e=>{if(!drag)return;const r=$('tray').getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientY>=r.top&&e.clientX<=r.right&&e.clientY<=r.bottom;if(!inside){if(!drag.out){drag.out=true;chooseTool('add');choose(drag.t)}hover(e.clientX,e.clientY-(drag.touch?54:0))}else if(drag.out)setGhost(aim=null)});
+addEventListener('pointerup',()=>{if(drag?.out){if(aim)put();setGhost(null);noClick=Date.now()}drag=null});addEventListener('pointercancel',()=>{drag=null;setGhost(null)});
+let noClick=0;
+$('parts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&Date.now()-noClick>200){choose(b.dataset.t);chooseTool('add');wakeSound();snd('off')}});
+function choose(t){if(sel.t!=t)sel={t,r:0};document.querySelectorAll('#parts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));if(t=='blaster'!=!$('ammo').hidden)ammoRow()}
+function trayFill(){const l=Object.keys(D).filter(t=>D[t].k==cat),im=shots(l.map(t=>partMesh(t,color)));$('parts').innerHTML=l.map((t,i)=>`<button data-t="${t}" aria-pressed="${t==sel.t}"><img src="${im[i]}" alt="" draggable="false">${D[t].n}</button>`).join('')}
+const CATS=[['brick','Bricks'],['face','Robot parts and joints'],['wheel','Moving parts'],['blaster','Weapons'],['panel','Side panels']];
+$('cats').innerHTML=CATS.map(([i,n],k)=>`<button data-k="${k}" aria-label="${n}" title="${n}" aria-pressed="${k==0}">${ic(i)}</button>`).join('');
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=+b.dataset.k;[...$('cats').children].forEach((c,i)=>c.setAttribute('aria-pressed',i==cat));trayFill();$('parts').scrollTo(0,0);ammoRow()};
+$('colors').innerHTML=Object.entries(COL).map(([k,v])=>`<button data-c="${k}" aria-label="${k}" title="${k}" aria-pressed="${k==color}" style="background:${v}"></button>`).join('');
+$('colors').onclick=e=>{const b=e.target.closest('button');if(!b)return;color=b.dataset.c;[...$('colors').children].forEach(c=>c.setAttribute('aria-pressed',c==b));trayFill()};
+const AMMO=[['ball','Plain shots'],['fire','Fire shots: keep burning'],['ice','Ice shots: slow them down'],['zap','Zap shots: drain their power']];
+function ammoRow(){const on=cat==3&&cur.parts.some(p=>p.t=='blaster'&&!p.do)||cat==3&&sel.t=='blaster';$('ammo').hidden=!on;if(on)$('ammo').innerHTML=AMMO.map(([k,n])=>`<button data-a="${k}" title="${n}" aria-label="${n}" aria-pressed="${(cur.ammo||'ball')==k}">${ic(k)}</button>`).join('')}
+$('ammo').onclick=e=>{const b=e.target.closest('button');if(b){cur.ammo=b.dataset.a;changed();say(AMMO.find(a=>a[0]==cur.ammo)[1])}};
+const TOOLS=[['add','brick','Build'],['hand','hand','Move'],['pose','elbow','Bend'],['power','power','Powers'],['paint','paint','Paint'],['erase','erase','Take off'],['turn','turn','Turn'],['mirror','mirror','Both sides'],['xray','xray','Legs, arms'],['wake','wake','Wake up'],['camera','camera','Photo'],['dice','dice','Surprise']];
+$('tools').innerHTML=TOOLS.map(([k,i,n])=>`<button class="key" data-t="${k}" title="${n}" aria-label="${n}">${ic(i)}${n}</button>`).join('');
+function chooseTool(t){const was=tool;tool=t;if(was!=t){if(t=='power'){const q=cur.parts.find(p=>GUNK.includes(job(p)))||null;picked=q?withTwin(cur.parts.indexOf(q)).map(j=>cur.parts[j]):[];powers()}if([was,t].some(k=>k=='pose'||k=='power'))draw()}$('tray').hidden=t=='power';$('powers').hidden=t!='power';$('build').classList.toggle('pw',t=='power');if(t=='pose'&&was!='pose')say('Grab an arm, leg or head and bend it');setGhost(null);aim=null;marks()}
+function marks(){for(const b of $('tools').children){const t=b.dataset.t;if(['add','hand','pose','power','paint','erase'].includes(t))b.setAttribute('aria-pressed',tool==t);if(t=='mirror')b.setAttribute('aria-pressed',mir);if(t=='xray')b.setAttribute('aria-pressed',xray)}}
+let lastM=[0,0];addEventListener('pointermove',e=>lastM=[e.clientX,e.clientY],true);
+function turn(){sel.r=(sel.r+1)%4;snd('off');if(ghost.children.length)hover(...lastM)}
+$('tools').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;
+ if(['add','hand','pose','power','paint','erase'].includes(t))return chooseTool(t);
+ if(t=='turn'){turn();say(['Facing front','Facing sideways','Facing back','Facing the other side'][sel.r])}
+ if(t=='mirror'){mir=!mir;marks();say(mir?'Both sides build together':'One side at a time')}
+ if(t=='xray'){xray=!xray;marks();draw();if(xray&&(tool=='pose'||tool=='power'))chooseTool('add');if(xray)say('Blue = legs. Green = arms. Yellow = head. Black = loose bricks.')}
+ if(t=='wake'){awake=awake?0:4;if(awake)aliveOn()}
+ if(t=='camera')$('pFile').click();
+ if(t=='dice'){const c={id:uid(),name:pick(['Zip','Clank','Turbo','Bolt','Rocky','Sparky','Gizmo','Crunch'])+' '+(Math.random()*90+10|0),parts:surprise(),brain:pick(['near','far']),ammo:pick(AMMO)[0]};open(c);changed();awake=2;aliveOn();snd('win')}};
+let alive=null;function aliveOn(){if(alive)WS.remove(alive.root);if(!cur.parts.length){awake=0;return}alive=rig(solid(cur.parts));WS.add(alive.root);alive.root.position.copy(alive.O);snd('whoosh')}
+function open(b){cur=clone(b);cur.starter=!!b.starter;hist=[];fut=[];awake=0;try{localStorage.bb_last=cur.id}catch{}const s=cur.parts.length?Math.max(...cur.parts.map(p=>box(p).y1))*U:4;orbit.y=clamp(s/2,3,10);orbit.d=clamp(18+s*1.700,28,60);lastKnow={};const po=cur.parts.some(p=>p.q);tool=po?'pose':tool=='pose'||tool=='power'?'add':tool;picked=[];$('tray').hidden=false;$('powers').hidden=true;$('build').classList.remove('pw');marks();show()}
+let toastT;function say(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,2600)}
+for(const[i,n]of[['bGarage','garage'],['bUndo','undo'],['bRedo','redo'],['bQuit','back'],['pX','x'],['vL','back'],['vR','next']])$(i).innerHTML=ic(n);
+$('bSound').innerHTML=ic(quiet?'mute':'sound');$('bSound').onclick=()=>{quiet=!quiet;$('bSound').innerHTML=ic(quiet?'mute':'sound');try{localStorage.bb_quiet=quiet?'1':'0'}catch{}};
+document.querySelectorAll('dialog .x').forEach(b=>{b.innerHTML=ic('x');b.onclick=()=>b.closest('dialog').close()});
+$('bUndo').onclick=()=>step(hist,fut);$('bRedo').onclick=()=>step(fut,hist);
+$('name').onchange=()=>{cur.name=$('name').value.trim()||'Robot';changed()};$('name').onkeydown=e=>{if(e.key=='Enter')e.target.blur()};
+addEventListener('keydown',e=>{if(e.target.matches('input')||mode!='build'||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k=='z'){e.preventDefault();e.shiftKey?step(fut,hist):step(hist,fut)}else if(k=='r')turn();else if(k=='m'){mir=!mir;marks()}else if(k=='x')chooseTool('erase');else if(k=='b')chooseTool('add')});
+
+/* powers: tap a piece, then choose with pictures */
+const btn=(g,k,i,n,on)=>`<button data-g="${g}" data-k="${k}" aria-pressed="${!!on}">${ic(i)}<span>${n}</span></button>`;
+let dots='';P.s0='<circle cx="12" cy="12" r="3" fill="currentColor"/>';P.s1='<circle cx="12" cy="12" r="6" fill="currentColor"/>';P.s2='<circle cx="12" cy="12" r="10" fill="currentColor"/>';
+function powers(){const p=picked[0],el=$('powers');if(!p){el.innerHTML=`<div class="none">${ic('tap')}<b>Tap any piece on your robot</b></div>`;return}
+ const k=job(p),j=JOBS[k]?k:'none',w=when(p),shot=j=='blaster',a=p.do?.a||cur.ammo||'ball',sz=p.do?.s??1,gun=GUNK.includes(j);
+ el.innerHTML=`<div class="head"><img alt="" src="${shots([partMesh(p.t,p.c)])[0]}"><b>${D[p.t].n}</b><button id="tryIt" class="key">${ic('target')}Try it</button></div>
+ <h3>What does it do?</h3><div class="g3">${Object.entries(JOBS).map(([q,[i,n]])=>btn('k',q,i,n,q==j)).join('')}</div>
+ ${PRESSY.includes(j)?`<h3>When?</h3><div class="g2">${Object.entries(WHEN).map(([q,[i,n]])=>btn('w',q,i,n,q==w)).join('')}</div>`:''}
+ ${shot?`<h3>Shoots what?</h3><div class="g4">${[['ball','Plain'],['fire','Fire'],['ice','Ice'],['zap','Zap']].map(([q,n])=>btn('a',q,q,n,q==a)).join('')}</div>`:''}
+ ${gun?`<h3>How big?</h3><div class="g3">${[['Small, fast'],['Medium'],['Big, slow']].map((n,i)=>btn('s',i,'s'+i,n,i==sz)).join('')}</div>`:''}`}
+$('powers').onclick=e=>{if(e.target.closest('#tryIt'))return practice();const b=e.target.closest('button[data-g]');if(!b||!picked.length)return;const{g,k}=b.dataset,top=$('powers').scrollTop;
+ edit(()=>{for(const q of picked){const p=cur.parts.find(o=>same(o,q));if(p)p.do={k:JOBS[job(p)]?job(p):'none',w:when(p),a:p.do?.a||cur.ammo||'ball',s:p.do?.s??1,[g]:g=='s'?+k:k}}});picked=picked.map(q=>cur.parts.find(p=>same(p,q))).filter(Boolean);snd('snap');draw();powers();$('powers').scrollTop=top};
+
+/* garage */
+function cards(){const l=everyone();$('cards').innerHTML='';const mk=(pic,name,go,on,del)=>{const d=document.createElement('div');d.className='card'+(on?' on':'');const b=document.createElement('button');b.innerHTML=pic;b.append(name);b.onclick=go;d.append(b);if(del){const x=document.createElement('button');x.className='d';x.innerHTML=ic('trash');x.setAttribute('aria-label','Delete '+name);x.onclick=()=>{if(!x.classList.contains('sure')){x.classList.add('sure');setTimeout(()=>x.classList.remove('sure'),2500);return}del()};d.append(x)}$('cards').append(d)};
+ mk(`<span class="key" style="width:84px;height:84px;margin-bottom:12px;background:var(--sun)">${ic('plus')}</span>`,'New robot',()=>{open({id:uid(),name:'New robot',parts:[],brain:'near',ammo:'ball'});$('garage').close();chooseTool('add')});
+ l.forEach(b=>mk(`<img src="${botPic(b)}" alt="">`,b.name,()=>{open(b);$('garage').close()},b.id==cur.id,b.starter?null:()=>{const o=bots.find(q=>q.id==b.id);o.gone=true;o.at=Date.now();push(o);if(cur.id==b.id)open(everyone()[0]);cards()}))}
+$('bGarage').onclick=()=>{cards();$('garage').showModal()};
+
+/* a photo of the real robot: pin it, and let Claude rebuild it if it can */
+let photo=null,ask=null;
+$('pFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await createImageBitmap(f),k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));$('pImg').src=c.toDataURL('image/jpeg',.85);$('pic').hidden=false;$('pMagic').innerHTML=ic('wand')+'Copy it';ask??=await window.claude?.use?.('sample');const ok=ask&&(await ask.limits?.().catch(()=>null))?.images;$('pMagic').hidden=!ok}catch{say('That picture would not open. Try a JPG or a screenshot.')}};
+$('pX').onclick=()=>$('pic').hidden=true;
+$('pMagic').onclick=async()=>{$('pMagic').disabled=true;say('Looking at your robot...');try{
+ const r=await ask.json(`The photo shows a child's robot built from toy bricks. Describe it as JSON so a brick builder can rebuild a close copy. Reply with only one JSON object, with these keys:
+joints: "ball" if it is a slim figure whose arms and legs are thin pieces linked by ball joints (elbows, knees), or "brick" if it is chunky stacked bricks
+name: a short fun robot name (max 14 letters)
+backColor, earColor: colors of the back of the body and of the sides of the head (only matter for "ball")
+base: "legs", "wheels" or "spring"
+bodyWidth: 2, 4 or 6 (studs, how wide the chest is) ; bodyHeight: 1-5 bricks ; legHeight: 0-5 bricks ; armLength: 0-4 bricks (0 = no arms)
+bodyColor, legColor, footColor, armColor, shoulderColor, headColor: each one of ${Object.keys(COL).join(', ')}
+rightHand (left side of the photo if it faces the camera), leftHand: each one of "", ${[...HANDS,'shield'].map(x=>`"${x}"`).join(', ')}; pick what the thing in the hand looks most like
+back: "", "jet", "wings" or "both" ; chest: "", "core" or "teeth" ; eyes: "eyes", "visor" or "studs" (plain studs used as eyes) ; top: "plate", "dome", "antenna", "horns" or "cap" (a flat brim sticking out in front)`,{images:[photo]});
+ if(!r||typeof r!='object')throw 0;const parts=r.joints=='ball'?cookBall(r):cook(r);if(!parts.length)throw 0;open({id:uid(),name:String(r.name||'Real robot').slice(0,18),parts,brain:'near',ammo:'ball'});changed();awake=2;aliveOn();snd('win');say('Here is a start. Now fix the details!')}catch(e){say(e?.code=='rate_limited'?'Too many tries right now. Wait a bit.':'I could not copy that one. Try a clear photo from the front.');if(e?.code=='not_granted')$('pMagic').hidden=true}$('pMagic').disabled=false};

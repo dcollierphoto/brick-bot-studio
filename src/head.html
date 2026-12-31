@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Brick bot studio</title>
+<meta name="claude:search" content="A 3D toy brick robot builder and battle game for kids. Snap bricks, ball joints, wheels, jet packs, wings and blasters onto a robot by mouse or finger; the studio works out its legs, arms and abilities. Bend its elbows and knees, tap any piece to choose its power, then drive it in an arena battle or explore a brick town collecting gold bricks. Bright blue sky, green baseplate, picture buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Brick Bots">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap">
+<style>
+:root{--ink:#14284b;--sky:#36a9e8;--red:#e3262e;--sun:#ffcd1c;--panel:#fff;--line:#d5e3ee;--soft:#eaf4fb}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--sky);color:var(--ink);color-scheme:light;font:500 16px/1.3 Rubik,"Arial Rounded MT Bold",Arial,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+.key{background:var(--panel);border-radius:12px;box-shadow:0 4px 0 #0b2a4a40;display:grid;place-items:center;min-width:48px;min-height:48px;transition:transform .08s}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 #0b2a4a40}
+.key[aria-pressed=true]{background:var(--sun)}
+.key:disabled{opacity:.4}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Robot workshop"></canvas>
+
+<style>
+#top{position:fixed;left:12px;right:12px;top:10px;display:flex;gap:8px;align-items:center;pointer-events:none}
+#top>*{pointer-events:auto}
+#name{width:170px;height:48px;border:0;border-radius:12px;padding:0 12px;font:900 18px Rubik,Arial,sans-serif;color:var(--ink);background:var(--panel);box-shadow:0 4px 0 #0b2a4a40;user-select:text;-webkit-user-select:text}
+#modes{display:flex;gap:6px;margin:0 auto}
+#modes button{display:flex;gap:7px;align-items:center;padding:0 14px;font-weight:900}
+#modes button[data-m=battle]{background:var(--red);color:#fff}
+#modes button[data-m=world]{background:#1d9c4b;color:#fff}
+#modes button[data-m=build]{background:var(--sun)}
+</style>
+<header id="top">
+ <button class="key" id="bGarage" aria-label="My robots" title="My robots"></button>
+ <input id="name" maxlength="18" aria-label="Robot name" autocomplete="off" spellcheck="false">
+ <nav id="modes"><button class="key" data-m="battle"></button><button class="key" data-m="world"></button></nav>
+ <button class="key" id="bUndo" aria-label="Undo" title="Undo"></button>
+ <button class="key" id="bRedo" aria-label="Redo" title="Redo"></button>
+ <button class="key" id="bSound" aria-label="Sound" title="Sound"></button>
+</header>
+
+<style>
+#tools{position:fixed;left:12px;top:72px;display:grid;gap:7px}
+#tools button{width:62px;min-height:50px;font-size:13px;font-weight:700;padding:5px 2px 4px;line-height:1.1;gap:1px}
+#tray{position:fixed;right:12px;top:72px;bottom:12px;width:264px;background:var(--panel);border-radius:18px;box-shadow:0 5px 0 #0b2a4a40;display:flex;flex-direction:column;overflow:hidden}
+#cats{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:10px 10px 8px}
+#cats button{height:50px;border-radius:10px;background:var(--soft);display:grid;place-items:center}
+#cats button[aria-pressed=true]{background:var(--sun)}
+#colors{display:flex;flex-wrap:wrap;gap:5px;padding:2px 10px 10px;justify-content:space-between}
+#colors button{width:35px;height:31px;border-radius:9px;box-shadow:inset 0 -4px 0 #0002,inset 0 0 0 1px #0002}
+#colors button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:-1px}
+#parts{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:8px 10px 14px;align-content:start;background:var(--soft);touch-action:pan-y;overscroll-behavior:contain}
+#parts button{background:#fff;border-radius:12px;padding:2px 2px 7px;font-size:14px;font-weight:700;touch-action:pan-y;display:grid;justify-items:center}
+#parts button[aria-pressed=true]{box-shadow:0 0 0 4px var(--sun)}
+#parts img{width:92px;height:78px;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+#ammo{display:flex;gap:6px;padding:8px 10px;align-items:center;border-top:2px solid var(--line)}
+#ammo button{flex:1;height:46px;border-radius:10px;background:var(--soft);display:grid;place-items:center}
+#ammo button[aria-pressed=true]{background:var(--sun)}
+#powers{position:fixed;right:12px;top:72px;bottom:12px;width:264px;background:#fff;border-radius:18px;box-shadow:0 5px 0 #0b2a4a40;overflow-y:auto;padding:10px;overscroll-behavior:contain}
+#powers .head{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;font-size:17px}#powers .head img{width:64px;height:56px;object-fit:contain;background:var(--soft);border-radius:10px}
+#tryIt{display:flex;gap:5px;align-items:center;justify-content:center;padding:0 10px;background:#1d9c4b;color:#fff;font-weight:900;font-size:15px}
+#powers h3{margin:12px 2px 6px;font:900 16px Rubik,Arial}.g3,.g2,.g4{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#powers [data-g]{background:var(--soft);border-radius:11px;min-height:62px;padding:6px 2px 5px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:13px;font-weight:700;line-height:1.05}#powers [data-g][aria-pressed=true]{background:var(--sun)}
+#powers .none{height:100%;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;font-size:19px;padding:0 20px}#powers .none svg.i{width:80px;height:80px}
+#know{position:fixed;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 300px)}
+#know span{background:#fff;border-radius:10px;height:42px;padding:0 10px;display:flex;align-items:center;gap:6px;font-weight:900;font-size:17px}
+#know span.new{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.25);background:var(--sun)}}
+#know .off{opacity:.45}
+#pic{position:fixed;left:84px;top:72px;width:210px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 5px 0 #0b2a4a40}
+#pic img{width:100%;max-height:260px;object-fit:contain;border-radius:8px;display:block;background:var(--soft)}
+#pic div{display:flex;gap:6px;margin-top:8px}#pic div button{flex:1;background:var(--soft);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:14px;box-shadow:none}
+#pic #pMagic{background:var(--sun)}
+#toast{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:11px 16px;font-weight:700;max-width:80vw;text-align:center;pointer-events:none}
+@media(max-width:760px){
+ #top{gap:5px;left:8px;right:8px}#name{flex:1;width:auto;font-size:16px;padding:0 8px}#modes{margin:0}#modes button{padding:0 11px}#modes button span,#bRedo,#bSound{display:none}
+ .key{min-width:44px;min-height:44px}#name{height:44px}
+ #tray{left:0;right:0;bottom:0;top:auto;width:auto;height:236px;border-radius:18px 18px 0 0}
+ #cats{padding:8px 10px 6px}#cats button{height:42px}#colors{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:7px}#colors button{flex:none}
+ #parts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:92px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:7px 10px}#parts button{touch-action:pan-x;font-size:13px}#parts img{height:60px;width:80px}
+ #powers{left:0;right:0;bottom:0;top:auto;width:auto;height:290px;border-radius:18px 18px 0 0}#powers .g3{grid-template-columns:repeat(5,minmax(0,1fr))}#powers .g2{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #tools{left:8px;top:62px;gap:4px;grid-template-columns:auto auto}#tools button{width:44px;min-height:42px;font-size:0}
+ #ammo{position:absolute;right:0;top:-54px;border:0;padding:0 8px;width:210px}#ammo button{background:#fff}
+ #know{bottom:244px;left:8px;max-width:96vw;gap:4px}#know span{height:32px;font-size:14px;padding:0 7px}#know svg.i{width:19px;height:19px}
+ .pw #know{bottom:298px}#pic{left:108px;top:62px;width:150px}
+}
+@media(max-height:830px) and (min-width:761px){#tools{grid-template-columns:repeat(2,62px)}}
+</style>
+<div id="build">
+ <div id="tools"></div>
+ <div id="know" aria-live="off"></div>
+ <aside id="tray" aria-label="Parts">
+  <div id="cats"></div><div id="colors"></div><div id="parts"></div><div id="ammo" hidden></div>
+ </aside>
+ <aside id="powers" aria-label="Powers" hidden></aside>
+ <div id="pic" hidden><img id="pImg" alt="Photo of the real robot"><div><button class="key" id="pMagic" hidden></button><button class="key" id="pX" aria-label="Close photo"></button></div></div>
+ <input type="file" id="pFile" accept="image/*" hidden>
+</div>
+
+<style>
+#play{position:fixed;inset:0;pointer-events:none}
+#play button,#stick{pointer-events:auto}
+#bars{position:absolute;top:10px;left:72px;right:72px;display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:900px;margin:auto}
+.hp{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:center;font-weight:900;color:#fff;text-shadow:0 2px 0 #0b2a4a80}
+.hp.r{grid-template-columns:1fr 58px;text-align:right}.hp.r img{order:2}.hp.r .bar i{margin-left:auto}
+.hp img{width:58px;height:58px;object-fit:cover;background:#fff;border-radius:12px}
+.bar{height:20px;border-radius:7px;background:#0b2a4a90;overflow:hidden;padding:3px}.bar i{display:block;height:100%;width:100%;border-radius:4px;background:#4ade5b}
+.bar.e{height:12px;margin-top:4px}.bar.e i{background:var(--sun)}
+#bQuit{position:absolute;left:12px;top:10px}
+#gold{position:absolute;top:10px;right:12px;background:#fff;border-radius:12px;height:48px;padding:0 14px;display:flex;gap:8px;align-items:center;font-weight:900;font-size:22px}
+#stick{position:absolute;left:26px;bottom:30px;width:138px;height:138px;border-radius:50%;background:#ffffff55;border:4px solid #ffffffb0;touch-action:none}
+#stick i{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:#fff;box-shadow:0 5px 0 #0b2a4a40}
+#acts{position:absolute;right:18px;bottom:22px;display:flex;flex-wrap:wrap-reverse;flex-direction:row-reverse;gap:11px;width:270px;touch-action:none}
+#acts button{width:80px;height:80px;border-radius:20px;background:#fff;box-shadow:0 6px 0 #0b2a4a40;display:grid;place-items:center;position:relative;touch-action:none}
+#acts button.on{background:var(--sun);transform:translateY(4px);box-shadow:0 2px 0 #0b2a4a40}
+#acts svg.i{width:44px;height:44px;pointer-events:none}#acts b{position:absolute;left:7px;top:4px;font-size:13px;opacity:.6}
+#acts button.gone{opacity:.25}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:900 clamp(90px,20vw,190px)/1 Rubik,Arial;color:#fff;text-shadow:0 8px 0 var(--ink)}
+@media(max-width:760px){#bars{left:62px;right:8px;gap:8px}.hp img{width:40px;height:40px}.hp{grid-template-columns:40px 1fr;font-size:13px}.hp.r{grid-template-columns:1fr 40px}#acts{width:206px;right:8px;gap:8px}#acts button{width:62px;height:62px;border-radius:16px}#acts svg.i{width:34px;height:34px}#acts b{display:none}#stick{left:14px;width:118px;height:118px}}
+</style>
+<div id="play" hidden>
+ <div id="bars"><div class="hp"><img id="i0" alt=""><div><span id="n0"></span><div class="bar"><i id="h0"></i></div><div class="bar e"><i id="e0"></i></div></div></div>
+ <div class="hp r" id="foeBar"><img id="i1" alt=""><div><span id="n1"></span><div class="bar"><i id="h1"></i></div><div class="bar e"><i id="e1"></i></div></div></div></div>
+ <div id="gold" hidden></div>
+ <button class="key" id="bQuit" aria-label="Back to building"></button>
+ <div id="stick"><i></i></div><div id="acts"></div><div id="count"></div>
+</div>
+
+<style>
+dialog{border:0;border-radius:22px;padding:18px;color:var(--ink);width:min(860px,calc(100vw - 24px));max-height:calc(100% - 24px);background:#fff;box-shadow:0 8px 0 #0b2a4a60}
+dialog::backdrop{background:#0b2a4a99}
+dialog h2{margin:0 60px 12px 0;font:900 28px/1.05 Rubik,Arial}
+.x{position:absolute;right:14px;top:14px;background:var(--soft)!important;box-shadow:none!important}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:var(--soft);border-radius:16px;position:relative;text-align:center;font-weight:900}
+.card>button:first-child{width:100%;padding:6px 6px 12px;border-radius:16px;min-height:178px;display:grid;justify-items:center;align-content:center}
+.card.on>button:first-child{box-shadow:0 0 0 4px var(--sun)}
+.card img{width:100%;height:136px;object-fit:contain}
+.card .d{position:absolute;right:6px;top:6px;width:40px;height:40px;border-radius:10px;background:#fff;display:grid;place-items:center}
+.card .d.sure{background:var(--red);color:#fff}
+#vs{display:grid;grid-template-columns:1fr 46px 1fr;gap:8px;align-items:center}
+.side{background:var(--sky);border-radius:16px;padding:8px;text-align:center;font-weight:900;color:#fff;position:relative}
+.side.b{background:var(--red)}.side .st path{stroke:#fff}.side .st path[fill^='#']{fill:#fff}.side img{width:100%;height:clamp(130px,30vh,230px);object-fit:contain}
+.side .st{display:grid;gap:5px;margin:8px 4px 2px}.st div{display:grid;grid-template-columns:26px 1fr;gap:7px;align-items:center}.st svg.i{width:22px;height:22px}
+.st u{display:block;height:12px;border-radius:4px;background:#0003}.st u i{display:block;height:100%;border-radius:4px;background:#fff}
+.side .arrow{position:absolute;top:34%;width:46px;height:56px;border-radius:12px;background:#fff;color:var(--ink);display:grid;place-items:center}
+#vs>b{font-size:26px;text-align:center}
+.pick{display:flex;gap:10px;margin-top:12px;justify-content:center;flex-wrap:wrap}
+.pick button{background:var(--soft);border-radius:14px;min-height:66px;padding:6px 14px;display:flex;gap:9px;align-items:center;font-weight:900}
+.pick button[aria-pressed=true]{background:var(--sun)}
+#go{background:#1d9c4b;color:#fff;font-size:24px;padding:6px 30px}
+#end{text-align:center}#end img{height:min(40vh,300px);max-width:100%;object-fit:contain}#end h2{margin:0;font-size:40px}
+</style>
+<dialog id="garage"><button class="key x" aria-label="Close"></button><h2>My robots</h2><div id="cards"></div></dialog>
+<dialog id="match"><button class="key x" aria-label="Close"></button><h2>Who fights?</h2>
+ <div id="vs"><div class="side"><img id="vA" alt=""><span id="vAn"></span><div class="st" id="vAs"></div></div><b>VS</b>
+ <div class="side b"><button class="arrow" id="vL" style="left:6px" aria-label="Previous"></button><button class="arrow" id="vR" style="right:6px" aria-label="Next"></button><img id="vB" alt=""><span id="vBn"></span><div class="st" id="vBs"></div></div></div>
+ <div class="pick" id="who"></div><div class="pick" id="brains" hidden></div><div class="pick"><button id="go"></button></div></dialog>
+<dialog id="end"><img id="wImg" alt=""><h2 id="wName"></h2><div class="pick" id="wBtns"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">

@@ -58,16 +58,26 @@ class Shape3{constructor(){this.s={}}
  studs(w,d,h,slot='main'){for(let i=0;i<w;i++)for(let j=0;j<d;j++)this.cyl(slot,.3,.2,i-w/2+.5,h*U+.09,j-d/2+.5);return this}
  done(){const o={};for(const k in this.s){const a=this.s[k];let n=0;a.forEach(g=>n+=g.attributes.position.count);const p=new Float32Array(n*3),q=new Float32Array(n*3);let i=0;for(const g of a){p.set(g.attributes.position.array,i);q.set(g.attributes.normal.array,i);i+=g.attributes.position.array.length}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q,3));o[k]=g}return o}}
 function rbox(w,h,d){const b=Math.min(.045,w/4,h/4,d/4),W=w/2-b,H=h/2-b,s=new THREE.Shape([[-W,-H],[W,-H],[W,H],[-W,H]].map(p=>new THREE.Vector2(...p)));const g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:1,steps:1});g.translate(0,0,-d/2+b);return g}
-const plain=(w,d,h)=>s=>s.box('main',w-G*2,h*U-G,d-G*2,0,h*U/2,0).studs(w,d,h);
+const under=(s,w,d,x=0,z=0)=>{s.box('dark',w-.28,.02,d-.28,x,-.002,z);for(let i=1;i<w||w==1&&i==1;i++)for(let j=1;j<d||d==1&&j==1;j++)if(w>1||d>1)s.cyl('main',w>1&&d>1?.33:.17,.03,x+(w>1?i-w/2:0),-.004,z+(d>1?j-d/2:0),'y',undefined,12);return s};
+const plain=(w,d,h)=>s=>under(s.box('main',w-G*2,h*U-G,d-G*2,0,h*U/2,0).studs(w,d,h),w,d);
+const allround=(w,d)=>s=>{plain(w,d,3)(s);for(let i=0;i<w;i++)for(const q of[-1,1])s.cyl('main',.3,.2,i-w/2+.5,.6,q*(d/2+.08),'z');for(let j=0;j<d;j++)for(const q of[-1,1])s.cyl('main',.3,.2,q*(w/2+.08),.6,j-d/2+.5,'x')};
 
 const ring=(s,c,x,y,z)=>s.add(c,new THREE.TorusGeometry(.24,.09,8,20),x,y,z+.07).cyl('dark',.18,.06,x,y,z+.02,'z');
 const panel=(s,w,h,st)=>{s.box('main',w-.04,h*U-.03,.38,0,h*U/2,-.3);for(const[x,y]of st)s.cyl('main',.3,.2,x,y,-.02,'z')};
 const top=(s,h,...zs)=>{for(const[x,z]of zs)s.cyl('main',.3,.2,x,h*U+.08,z)};
 const limbG=(s,h,m='main')=>{const H=h*U,b=H-.98;s.box('beam',.88,b,.48,0,.34+b/2,-.18).box(m,.9,b+.3,.34,0,.5+b/2,.3).box('beam',.86,.3,.84,0,H-.54,0).box('beam',.2,.72,.62,-.36,H-.12,0).box('beam',.2,.72,.62,.36,H-.12,0).ball('beam',.32,0,H,0).cyl('beam',.14,.45,0,.18,0).ball('beam',.37,0,0,0)};
 /* n name, k group, w wide, d deep, h high in plates, clip = snaps onto sides too, sp = spinning centre */
+/* where each piece has studs on top (from its middle), if not all over */
+const TOPS={s22:[[-.5,-.5],[.5,-.5]],d22:[],ant:[],foot:[[-.5,-1],[.5,-1],[-.5,0],[.5,0]],jet:[],wings:[],nozzle:[],shield:[],cannon:[],gtile:[],wedge:[],jp:[[0,0]],fin:[[0,0]],cap:[[-.5,-1.500],[.5,-1.500]],blaster:[[0,-1]],laser:[[0,-1.500],[0,-.5]],rocket:[[-.5,-1],[.5,-1],[-.5,0],[.5,0]],sword:[[0,-1.500]],saw:[[0,-1],[0,0],[0,1]],glove:[[-.5,-1],[.5,-1]]};
+/* pieces with no holes underneath, and pieces that go on sideways */
+const NOHOLES=new Set(['wheel','jet','wings','nozzle','shield','saw','fin','limb','limbL','limbS','limb2','spring']),SIDEWAYS=t=>D[t].face||['jet','wings','shield','nozzle','sface'].includes(t);
+/* studs on the front of side pieces: [across, up] */
+const FRONTS={pan1:[[0,.5],[0,1.500]],pan3:[[0,.6],[0,1.600],[0,2.600]],pan2:[[-.5,.5],[.5,.5],[-.5,1.500],[.5,1.500]],thick:[[-.5,.5],[.5,.5],[-.5,1.500],[.5,1.500]],pan21:[[-.5,.6],[.5,.6]],pan11:[[0,.6]],dot:[[0,.6]],armor:[[0,1.600]],rings:[[-1,.6],[0,.6],[1,.6]],sface:[[-.5,2.120],[.5,2.120],[-.5,.5],[.5,.5]],nozzle:[[0,1.520]]};
 const D={
 b22:{n:'2 x 2',k:0,w:2,d:2,h:3},b42:{n:'4 x 2',k:0,w:4,d:2,h:3},b21:{n:'2 x 1',k:0,w:2,d:1,h:3},b11:{n:'1 x 1',k:0,w:1,d:1,h:3},b32:{n:'3 x 2',k:0,w:3,d:2,h:3},b41:{n:'4 x 1',k:0,w:4,d:1,h:3},
 p22:{n:'Thin 2',k:0,w:2,d:2,h:1},p42:{n:'Thin 4',k:0,w:4,d:2,h:1},p62:{n:'Thin 6',k:0,w:6,d:2,h:1},p82:{n:'Thin 8',k:0,w:8,d:2,h:1},p44:{n:'Square',k:0,w:4,d:4,h:1},p21:{n:'Tiny',k:0,w:2,d:1,h:1},
+n11:{n:'Side studs 1',k:0,w:1,d:1,h:3,g:allround(1,1)},n21:{n:'Side studs 2',k:0,w:2,d:1,h:3,g:allround(2,1)},n22:{n:'Side studs 4',k:0,w:2,d:2,h:3,g:allround(2,2)},
+jp:{n:'Center stud',k:0,w:2,d:1,h:1,g:s=>{under(s.box('main',1.960,.38,.96,0,.2,0),2,1);s.cyl('main',.3,.2,0,.49,0)}},
 s22:{n:'Slope',k:0,w:2,d:2,h:3,g:s=>{s.prof('main',[[-.98,0],[.98,0],[.98,.25],[0,1.18],[-.98,1.18]],2);for(const x of[-.5,.5])s.cyl('main',.3,.2,x,1.29,-.5)}},
 rod:{n:'Round 1',k:0,w:1,d:1,h:3,g:s=>s.cyl('main',.38,.2,0,.1,0).cyl('main',.47,.98,0,.7,0,'y',.47,24).studs(1,1,3)},
 r22:{n:'Round',k:0,w:2,d:2,h:3,g:s=>s.cyl('main',.97,1.18,0,.6,0,'y',.97,28).studs(2,2,3)},
@@ -89,7 +99,7 @@ ant:{n:'Antenna',k:1,w:1,d:1,h:5,top:1,g:s=>s.box('dark',.9,.38,.9,0,.2,0).cyl('
 wheel:{n:'Wheel',k:2,w:1,d:2,h:6,sp:[0,1,0],g:s=>{s.cyl('dark@',1,.8,0,0,0,'x',1,26).cyl('main@',.55,.9,0,0,0,'x',.55,6).box('metal@',.94,.14,1,0,0,0).box('main',1-G*2,.38,1.96,0,2.2,0).box('metal',.2,1.1,.3,.0,1.6,0).studs(1,2,6)}},
 jet:{n:'Jet pack',jet:1,k:2,w:2,d:1,h:6,clip:1,g:s=>{for(const x of[-.5,.5])s.cyl('main',.45,1.5,x,1.25,0,'y',.45).ball('main',.45,x,2,0,Math.PI/2).cyl('dark',.4,.5,x,.3,0,'y',.24).cyl('glow',.3,.06,x,.06,0);s.box('metal',.9,.3,.5,0,1.5,0)}},
 nozzle:{n:'Thruster',k:2,w:1,d:1,h:5,clip:1,jet:1,half:1,hinge:1,sp:[0,1,0],g:s=>s.box('c:gray',.9,.9,.7,0,1.520,-.14).cyl('c:gray',.3,.2,0,1.520,.28,'z').ball('beam@',.25,0,0,0).cyl('c:gray@',.28,.4,0,-.35,0,'y',.4).cyl('main@',.42,1.050,0,-1.020,0,'y',.42,8).cyl('main@',.25,.7,0,-1.050,0)},
-fin:{n:'Tail fin',k:2,w:1,d:1,h:9,clip:1,g:s=>{s.box('main',.94,3.560,.4,0,1.790,-.28);s.prof('main',[[.9,.02],[-.04,.02],[-.04,3.560],[.3,3.560],[.3,1.700]],.94);for(let i=0;i<3;i++)s.box('dark',.6,.2,.06,0,2.050+i*.45,.31)}},
+fin:{n:'Tail fin',k:2,w:1,d:1,h:9,clip:1,g:s=>{s.box('main',.94,3.560,.4,0,1.790,-.28);s.prof('main',[[.9,.02],[-.04,.02],[-.04,3.560],[.3,3.560],[.3,1.700]],.94);for(let i=0;i<3;i++)s.box('dark',.6,.2,.06,0,2.050+i*.45,.31);top(s,9,[0,0])}},
 wings:{n:'Wings',k:2,w:6,d:1,h:5,clip:1,g:s=>{s.box('dark',1,1.6,.8,0,1,0);for(const m of[-1,1]){const p=[[.4,.5],[1.4,.35],[2.95,1.3],[2.8,1.95],[.4,1.7]].map(q=>new THREE.Vector2(q[0]*m,q[1]));if(m<0)p.reverse();s.add('main',new THREE.ExtrudeGeometry(new THREE.Shape(p),{depth:.18,bevelEnabled:false}),0,0,-.1);s.box('red',.5,.2,.24,m*2.4,1.5,0)}}},
 spring:{n:'Spring foot',k:2,w:2,d:2,h:4,g:s=>{s.box('main',1.96,.38,1.96,0,1.4,0).box('main',1.96,.3,1.96,0,.16,0).studs(2,2,4);for(let i=0;i<4;i++)s.add('metal',new THREE.TorusGeometry(.6,.09,8,20),0,.42+i*.24,0,Math.PI/2+.12)}},
 
@@ -123,7 +133,7 @@ tube:{n:'Underside',k:4,w:2,d:1,h:8,clip:1,face:1,half:1,g:s=>{s.box('main',1.96
 
 blaster:{n:'Blaster',k:3,w:1,d:3,h:3,clip:1,mz:[0,.62,1.5],g:s=>{s.box('main',.94,1.1,1.5,0,.58,-.72).box('dark',.7,.7,.9,0,.62,.4).cyl('metal',.24,.7,0,.62,1.1,'z').cyl('dark',.32,.18,0,.62,1.4,'z').box('glow',.5,.12,.8,0,1.14,-.5);top(s,3,[0,-1])}},
 laser:{n:'Laser',k:3,w:1,d:4,h:2,clip:1,mz:[0,.4,2],g:s=>{s.box('main',.94,.76,1.700,0,.39,-1.1).cyl('metal',.14,2,0,.4,.7,'z').cyl('red',.2,.24,0,.4,1.82,'z');for(let i=0;i<4;i++)s.cyl('red',.28,.12,0,.4,.1+i*.4,'z');top(s,2,[0,-1.500],[0,-.5])}},
-rocket:{n:'Rockets',k:3,w:2,d:3,h:3,clip:1,mz:[0,.6,1.5],g:s=>{s.box('main',1.94,1.16,2.3,0,.59,-.32);for(const x of[-.48,.48])s.cyl('dark',.4,.2,x,.6,.88,'z').cyl('white',.27,.7,x,.6,1,'z').cyl('red',.27,.4,x,.6,1.3,'z',.04);top(s,3,[-.5,-1],[.5,-1],[-.5,0],[.5,0])}},
+rocket:{n:'Rockets',k:3,w:2,d:3,h:3,clip:1,mz:[0,.6,1.5],g:s=>{s.box('main',1.94,1.16,2.3,0,.59,-.32);for(const x of[-.48,.48])s.cyl('dark',.4,.2,x,.6,.88,'z').cyl('white',.27,.7,x,.6,1,'z').cyl('red',.27,.4,x,.6,1.3,'z',.04);top(s,3,[-.5,-1],[.5,-1],[-.5,0],[.5,0]);under(s,2,2,0,-.500)}},
 cannon:{n:'Cannon',k:3,w:1,d:1,h:8,clip:1,mz:[0,3.300,0],g:s=>s.cyl('c:brown',.38,.3,0,.15,0).cyl('c:brown',.47,1.300,0,.9,0,'y',.47,24).cyl('main',.36,.3,0,1.700,0).cyl('main',.47,1.250,0,2.450,0,'y',.47,24).cyl('dark',.3,.16,0,3.100,0)},
 sword:{n:'Sword',k:3,w:1,d:5,h:2,clip:1,melee:1,g:s=>{s.cyl('dark',.2,1.2,0,.4,-1.9,'z').box('main',.94,.78,.94,0,.4,-1.500).box('metal',.16,.6,3.1,0,.4,.5).cyl('metal',.3,.45,0,.4,2.2,'z',.02,4);top(s,2,[0,-1.500])}},
 saw:{n:'Buzz saw',k:3,w:1,d:3,h:7,clip:1,melee:1,sp:[0,1.35,0],g:s=>{s.cyl('metal@',1.12,.16,0,0,0,'x',1.12,24).cyl('main@',.4,.5,0,0,0,'x');for(let i=0;i<12;i++){const a=i*Math.PI/6;s.box('metal@',.14,.34,.34,0,Math.sin(a)*1.17,Math.cos(a)*1.17,a)}s.box('main',.94,.4,2.940,0,2.590,0).box('dark',.16,1.500,.34,-.36,1.800,0).box('dark',.16,1.500,.34,.36,1.800,0);top(s,7,[0,-1],[0,0],[0,1])}},
@@ -162,6 +172,18 @@ const onBack=(p,a,b)=>[a.z0==b.z1,a.x0==b.x1,a.z1==b.z0,a.x1==b.x0][p.r],backs=(
 const JOBS={none:['x','Nothing'],blaster:['blaster','Blaster'],laser:['laser','Laser'],rocket:['rocket','Rocket'],cannon:['cannon','Cannon'],glove:['glove','Punch'],sword:['sword','Slash'],saw:['saw','Saw'],shield:['shield','Shield'],jet:['jet','Fly'],dash:['speed','Zoom'],spring:['jump','Big jump'],wings:['wings','Glide'],magnet:['magnet','Magnet'],heal:['heal','Fix me'],core:['core','More power'],ant:['aim','Better aim']};
 const WHEN={press:['tap','I tap'],near:['near','Enemy is close'],hit:['crack','I get hit'],auto:['clock','By itself']},WHENT={press:'You tap its button, or tap an enemy',near:'It goes off when an enemy is close',hit:'It goes off when you get hit',auto:'It keeps going off all by itself'},SHOTS=['ball','fire','ice','zap'],GUNK=['blaster','laser','rocket','cannon','glove','sword','saw'],PRESSY=[...GUNK,'shield','jet','dash','magnet','heal'];
 const job=p=>p.do?p.do.k:D[p.t].jet?'jet':p.t,when=p=>p.do?.w||'press';
+
+/* ---------- the one building rule: a stud goes in a hole ---------- */
+const spin=(p,x,z)=>{for(let i=0;i<p.r;i++)[x,z]=[z,-x];const[w,d]=foot(p.t,p.r);return[p.x+w/2+x,p.z+d/2+z]};
+const cellsOf=t=>{const d=D[t],o=[];for(let i=0;i<d.w;i++)for(let j=0;j<d.d;j++)o.push([i-d.w/2+.5,j-d.d/2+.5]);return o};
+const topStuds=p=>D[p.t].face||D[p.t].ball?[]:(TOPS[p.t]||cellsOf(p.t)).map(c=>spin(p,...c)),holes=p=>NOHOLES.has(p.t)||D[p.t].face?[]:cellsOf(p.t).map(c=>spin(p,...c));
+/* studs that point sideways: where they are and which way (0 front, 1 left, 2 back, 3 right) */
+function sideStuds(p){const o=[],add=(x,y,z,d)=>{const[X,Z]=spin(p,x,z);o.push({x:X,y:p.y*U+y,z:Z,d:(d+p.r)%4})},t=D[p.t];if(/^n\d/.test(p.t)){for(let i=0;i<t.w;i++){add(i-t.w/2+.5,.6,t.d/2,0);add(i-t.w/2+.5,.6,-t.d/2,2)}for(let j=0;j<t.d;j++){add(t.w/2,.6,j-t.d/2+.5,1);add(-t.w/2,.6,j-t.d/2+.5,3)}}for(const[x,y]of FRONTS[p.t]||[])add(x,y,t.d/2,0);return o}
+const onStud=(lo,hi)=>topStuds(lo).some(([x,z])=>holes(hi).some(([a,b])=>Math.abs(a-x)<.01&&Math.abs(b-z)<.01));
+const sideOn=(p,q)=>{if(!SIDEWAYS(p.t))return false;const b=box(p),any=p.t=='jet'||p.t=='wings';return sideStuds(q).some(s=>{const flat=s.d%2?s.x:s.z,face=[b.z0,b.x0,b.z1,b.x1][s.d];return Math.abs(flat-face)<.01&&(any||s.d==p.r)&&s.y>b.y0*U&&s.y<b.y1*U&&(s.d%2?s.z>b.z0&&s.z<b.z1:s.x>b.x0&&s.x<b.x1)})};
+/* balls snap on: under a brick, under another ball, or on a side */
+const ballOn=(p,q,a,b)=>{const P=D[p.t].ball||D[p.t].joint,Q=D[q.t].ball||D[q.t].joint;if(!P&&!Q)return false;if(stacked(a,b)){const lo=a.y1==b.y0?p:q,hi=lo==p?q:p;if(D[lo.t].face||D[hi.t].face)return false;if(D[lo.t].ball)return true;return D[hi.t].ball&&!NOHOLES.has(hi.t)?onStud(lo,hi):D[hi.t].joint?onStud(lo,hi):false}return beside(a,b)&&!(P&&Q)&&(P?!D[q.t].face:!D[p.t].face)&&(D[p.t].joint||D[q.t].joint||/^limb/.test(P?p.t:q.t))};
+function fits(p,q,a=box(p),b=box(q)){if(p.g||q.g)return false;if(a.y1==b.y0&&ov(a.x0,a.x1,b.x0,b.x1)>0&&ov(a.z0,a.z1,b.z0,b.z1)>0&&onStud(p,q))return true;if(b.y1==a.y0&&ov(a.x0,a.x1,b.x0,b.x1)>0&&ov(a.z0,a.z1,b.z0,b.z1)>0&&onStud(q,p))return true;return ballOn(p,q,a,b)||sideOn(p,q)||sideOn(q,p)}
 
 /* ---------- the brain: works out legs, arms, head and powers from the shape ---------- */
 const heldLast=l=>{const h=l.filter(p=>p.g);for(const s of[1,-1]){const m=h.filter(p=>p.g.s==s);if(m.length&&!m.some(p=>!p.g.f))delete m[0].g.f}return[...l.filter(p=>!p.g),...h]};

@@ -84,8 +84,11 @@ function spot(t,r,h){if(!h)return null;if(D[t].face&&(h.n[0]||h.n[2]))r=h.n[0]>0
 const pair=p=>{if(riders.length)return withR(p);if(!mir)return[p];const m=twin(p);return same(m,p)||hits(box(m),box(p))||cur.parts.some(o=>hits(box(o),box(m)))?[p]:[p,m]};
 function setGhost(p,bad){ghost.clear();if(!p)return;for(const q of bad?[p]:pair(p))ghost.add(seat(partMesh(q.t,color,bad?noM:okM),q))}
 let aim=null;
-function hover(x,y,t=sel.t,r=sel.r){const h=look(x,y);aim=spot(t,r,h);if(aim)setGhost(aim);else if(h&&h.i>=0){const[w,d]=foot(t,r);setGhost({t,r,x:Math.round(h.p.x-w/2),y:Math.round(h.p.y/U),z:Math.round(h.p.z-d/2)},true)}else setGhost(null);return aim}
-function put(c=color){if(!aim){snd('no');return false}const a=pair({...aim,c}).map(p=>({...p,c}));if(cur.parts.length+a.length>300){say('That is a lot of bricks! 300 is the most.');return false}edit(()=>cur.parts.push(...a));snd('snap');aim=null;setGhost(null);return true}
+let lastHit=null;
+function hover(x,y,t=sel.t,r=sel.r){const h=lastHit=look(x,y);aim=spot(t,r,h);if(aim)setGhost(aim);else if(h&&h.i>=0){const[w,d]=foot(t,r);setGhost({t,r,x:Math.round(h.p.x-w/2),y:Math.round(h.p.y/U),z:Math.round(h.p.z-d/2)},true)}else setGhost(null);return aim}
+function put(c=color){if(!aim){snd('no');return false}const a=pair({...aim,c}).map(p=>({...p,c}));if(cur.parts.length+a.length>300){say('That is a lot of bricks! 300 is the most.');return false}const role=D[sel.t].k==3&&lastHit?.i>=0?understand(cur.parts).role[lastHit.i]:'';edit(()=>cur.parts.push(...a));snd('snap');aim=null;setGhost(null);if(role=='arm')give(a);return true}
+/* a weapon tapped onto an arm goes straight into that hand */
+function give(a){const was=gunMode;gunMode='one';for(const p of a){const[w]=foot(p.t,p.r),c=p.x+w/2,as=understand(cur.parts).limbs.filter(l=>l.kind=='arm');if(!as.length)break;const l=as.reduce((m,q)=>Math.abs(q.piv.x-c)<Math.abs(m.piv.x-c)?q:m),o=cur.parts.find(q=>same(q,p)&&!q.g);if(o){picked=[o];hold(l.side)}}gunMode=was;picked=[]}
 const withTwin=i=>{const p=cur.parts[i],o=[i];if(mir){const m=twin(p),j=cur.parts.findIndex((q,k)=>k!=i&&same(q,m));if(j>=0)o.push(j)}return o};
 
 /* bending joints: the part you grab swings round its ball, in the plane you are looking at */
@@ -137,7 +140,7 @@ $('parts').addEventListener('pointerdown',e=>{const b=e.target.closest('button')
 addEventListener('pointermove',e=>{if(!drag)return;const r=$('tray').getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientY>=r.top&&e.clientX<=r.right&&e.clientY<=r.bottom;if(!inside){if(!drag.out){drag.out=true;chooseTool('add');choose(drag.t)}hover(e.clientX,e.clientY-(drag.touch?54:0))}else if(drag.out)setGhost(aim=null)});
 addEventListener('pointerup',()=>{if(drag?.out){if(aim)put();setGhost(null);noClick=Date.now()}drag=null});addEventListener('pointercancel',()=>{drag=null;setGhost(null)});
 let noClick=0;
-$('parts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&Date.now()-noClick>200){choose(b.dataset.t);chooseTool('add');wakeSound();snd('off')}});
+$('parts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&Date.now()-noClick>200){choose(b.dataset.t);chooseTool('add');wakeSound();snd('off');if(D[b.dataset.t].k==3)say('Tap an arm and he will hold it')}});
 function choose(t){if(sel.t!=t)sel={t,r:0};document.querySelectorAll('#parts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));if(t=='blaster'!=!$('ammo').hidden)ammoRow()}
 function trayFill(){const l=Object.keys(D).filter(t=>D[t].k==cat),im=shots(l.map(t=>partMesh(t,color)));$('parts').innerHTML=l.map((t,i)=>`<button data-t="${t}" aria-pressed="${t==sel.t}"><img src="${im[i]}" alt="" draggable="false">${D[t].n}</button>`).join('')}
 const CATS=[['brick','Bricks'],['face','Robot parts and joints'],['wheel','Moving parts'],['blaster','Weapons'],['panel','Side panels']];

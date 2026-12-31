@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Brick bot studio</title>
-<meta name="claude:search" content="A 3D toy brick robot builder and battle game for kids. Snap bricks, ball joints, wheels, jet packs, wings and blasters onto a robot by mouse or finger; the studio works out its legs, arms and abilities. Bend its elbows and knees, tap any piece to choose its power, then drive it in an arena battle or explore a brick town collecting gold bricks. Bright blue sky, green baseplate, picture buttons.">
+<meta name="claude:search" content="A 3D toy brick robot builder and battle game for kids. Snap bricks, ball joints, wheels, jet packs, wings and blasters onto a robot by mouse or finger; the studio works out its legs, arms and abilities. Bend its elbows and knees, tap any piece to choose its power, then drive it in an arena battle or roam a big brick city with traffic, a train, towers that fall down and jobs to do. Bright blue sky, green baseplate, picture buttons.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Brick Bots">
@@ -73,6 +73,7 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
 #know .off{opacity:.45}
 #pic{position:fixed;left:84px;top:72px;width:210px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 5px 0 #0b2a4a40}
 #pic img{width:100%;max-height:260px;object-fit:contain;border-radius:8px;display:block;background:var(--soft)}
+#pAll{display:flex;gap:5px;margin-top:6px}#pAll:empty{display:none}#pAll button{flex:1;height:44px;border-radius:7px;background:center/cover;border:3px solid #fff}#pAll button[aria-pressed=true]{border-color:var(--sun)}
 #pic div{display:flex;gap:6px;margin-top:8px}#pic div button{flex:1;background:var(--soft);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:14px;box-shadow:none}
 #pic #pMagic{background:var(--sun)}
 #toast{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:11px 16px;font-weight:700;max-width:80vw;text-align:center;pointer-events:none}
@@ -97,8 +98,8 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
   <div id="cats"></div><div id="colors"></div><div id="parts"></div><div id="ammo" hidden></div>
  </aside>
  <aside id="powers" aria-label="Powers" hidden></aside>
- <div id="pic" hidden><img id="pImg" alt="Photo of the real robot"><div><button class="key" id="pMagic" hidden></button><button class="key" id="pX" aria-label="Close photo"></button></div></div>
- <input type="file" id="pFile" accept="image/*" hidden>
+ <div id="pic" hidden><img id="pImg" alt="Photo of the real robot"><nav id="pAll"></nav><div><button class="key" id="pMagic" hidden></button><button class="key" id="pX" aria-label="Close photo"></button></div></div>
+ <input type="file" id="pFile" accept="image/*" multiple hidden>
 </div>
 
 <style>
@@ -111,6 +112,12 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
 .bar{height:20px;border-radius:7px;background:#0b2a4a90;overflow:hidden;padding:3px}.bar i{display:block;height:100%;width:100%;border-radius:4px;background:#4ade5b}
 .bar.e{height:12px;margin-top:4px}.bar.e i{background:var(--sun)}
 #bQuit{position:absolute;left:12px;top:10px}
+#job{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;border-radius:14px;padding:7px 16px 7px 10px;display:flex;gap:9px;align-items:center;font-weight:900;font-size:19px;white-space:nowrap;box-shadow:0 4px 0 #0b2a4a40}#job svg.i{width:36px;height:36px}#job.big{animation:pop .6s}
+#arrow{position:absolute;left:0;top:0;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--sun);display:grid;place-items:center;box-shadow:0 4px 0 #0b2a4a40;font-weight:900}#arrow i{position:absolute;inset:-15px}#arrow i::after{content:'';position:absolute;left:50%;top:0;margin-left:-10px;border:10px solid transparent;border-bottom:13px solid var(--sun);border-top:0}
+#map{position:absolute;left:12px;top:70px;width:132px;height:132px;border-radius:16px;border:4px solid #fff;background:#36a9e8}
+#acts button[data-a=mega]{background:linear-gradient(to top,#ff7ad9 var(--f,0%),#fff var(--f,0%))}#acts button.ready{animation:pop 1s infinite}
+#pop{position:absolute;left:50%;top:24%;transform:translateX(-50%);font:900 clamp(30px,6vw,58px)/1 Rubik,Arial;color:#fff;text-shadow:0 5px 0 var(--ink);text-align:center}
+.pick.sm button{min-height:58px;padding:4px 10px;font-size:14px;display:grid;justify-items:center;gap:2px}.pick.sm{margin-top:9px;gap:7px}.pick.sm svg.i{width:32px;height:32px}
 #gold{position:absolute;top:10px;right:12px;background:#fff;border-radius:12px;height:48px;padding:0 14px;display:flex;gap:8px;align-items:center;font-weight:900;font-size:22px}
 #stick{position:absolute;left:26px;bottom:30px;width:138px;height:138px;border-radius:50%;background:#ffffff55;border:4px solid #ffffffb0;touch-action:none}
 #stick i{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:#fff;box-shadow:0 5px 0 #0b2a4a40}
@@ -120,12 +127,12 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
 #acts svg.i{width:44px;height:44px;pointer-events:none}#acts b{position:absolute;left:7px;top:4px;font-size:13px;opacity:.6}
 #acts button.gone{opacity:.25}
 #count{position:absolute;inset:0;display:grid;place-items:center;font:900 clamp(90px,20vw,190px)/1 Rubik,Arial;color:#fff;text-shadow:0 8px 0 var(--ink)}
-@media(max-width:760px){#bars{left:62px;right:8px;gap:8px}.hp img{width:40px;height:40px}.hp{grid-template-columns:40px 1fr;font-size:13px}.hp.r{grid-template-columns:1fr 40px}#acts{width:206px;right:8px;gap:8px}#acts button{width:62px;height:62px;border-radius:16px}#acts svg.i{width:34px;height:34px}#acts b{display:none}#stick{left:14px;width:118px;height:118px}}
+@media(max-width:760px){#map{width:88px;height:88px;top:62px}#job{top:62px;font-size:14px;padding:4px 10px}#job svg.i{width:26px;height:26px}.pick.sm button{min-height:50px;padding:3px 6px;font-size:13px}.pick.sm svg.i{width:26px;height:26px}#bars{left:62px;right:8px;gap:8px}.hp img{width:40px;height:40px}.hp{grid-template-columns:40px 1fr;font-size:13px}.hp.r{grid-template-columns:1fr 40px}#acts{width:206px;right:8px;gap:8px}#acts button{width:62px;height:62px;border-radius:16px}#acts svg.i{width:34px;height:34px}#acts b{display:none}#stick{left:14px;width:118px;height:118px}}
 </style>
 <div id="play" hidden>
  <div id="bars"><div class="hp"><img id="i0" alt=""><div><span id="n0"></span><div class="bar"><i id="h0"></i></div><div class="bar e"><i id="e0"></i></div></div></div>
  <div class="hp r" id="foeBar"><img id="i1" alt=""><div><span id="n1"></span><div class="bar"><i id="h1"></i></div><div class="bar e"><i id="e1"></i></div></div></div></div>
- <div id="gold" hidden></div>
+ <div id="gold" hidden></div><div id="job" hidden></div><div id="arrow" hidden><i></i><span></span></div><canvas id="map" width="264" height="264" hidden></canvas><div id="pop"></div>
  <button class="key" id="bQuit" aria-label="Back to building"></button>
  <div id="stick"><i></i></div><div id="acts"></div><div id="count"></div>
 </div>
@@ -144,8 +151,8 @@ dialog h2{margin:0 60px 12px 0;font:900 28px/1.05 Rubik,Arial}
 .card .d.sure{background:var(--red);color:#fff}
 #vs{display:grid;grid-template-columns:1fr 46px 1fr;gap:8px;align-items:center}
 .side{background:var(--sky);border-radius:16px;padding:8px;text-align:center;font-weight:900;color:#fff;position:relative}
-.side.b{background:var(--red)}.side .st path{stroke:#fff}.side .st path[fill^='#']{fill:#fff}.side img{width:100%;height:clamp(130px,30vh,230px);object-fit:contain}
-.side .st{display:grid;gap:5px;margin:8px 4px 2px}.st div{display:grid;grid-template-columns:26px 1fr;gap:7px;align-items:center}.st svg.i{width:22px;height:22px}
+.side.b{background:var(--red)}.side .st path{stroke:#fff}.side .st path[fill^='#']{fill:#fff}.side img{width:100%;height:clamp(80px,20vh,190px);object-fit:contain}
+.side .st{display:grid;gap:3px;margin:4px 4px 0}.st div{display:grid;grid-template-columns:26px 1fr;gap:7px;align-items:center}.st svg.i{width:22px;height:22px}
 .st u{display:block;height:12px;border-radius:4px;background:#0003}.st u i{display:block;height:100%;border-radius:4px;background:#fff}
 .side .arrow{position:absolute;top:34%;width:46px;height:56px;border-radius:12px;background:#fff;color:var(--ink);display:grid;place-items:center}
 #vs>b{font-size:26px;text-align:center}
@@ -159,7 +166,7 @@ dialog h2{margin:0 60px 12px 0;font:900 28px/1.05 Rubik,Arial}
 <dialog id="match"><button class="key x" aria-label="Close"></button><h2>Who fights?</h2>
  <div id="vs"><div class="side"><img id="vA" alt=""><span id="vAn"></span><div class="st" id="vAs"></div></div><b>VS</b>
  <div class="side b"><button class="arrow" id="vL" style="left:6px" aria-label="Previous"></button><button class="arrow" id="vR" style="right:6px" aria-label="Next"></button><img id="vB" alt=""><span id="vBn"></span><div class="st" id="vBs"></div></div></div>
- <div class="pick" id="who"></div><div class="pick" id="brains" hidden></div><div class="pick"><button id="go"></button></div></dialog>
+ <div class="pick sm" id="kinds"></div><div class="pick sm" id="arenas"></div><div class="pick" id="who"></div><div class="pick" id="brains" hidden></div><div class="pick"><button id="go"></button></div></dialog>
 <dialog id="end"><img id="wImg" alt=""><h2 id="wName"></h2><div class="pick" id="wBtns"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>

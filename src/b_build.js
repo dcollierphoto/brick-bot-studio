@@ -50,16 +50,16 @@ const WS=new THREE.Scene();sky(WS);const wsLight=light(WS,22);WS.environmentInte
  let q=7;const rr=()=>(q=(q*16807)%2147483647)/2147483647;for(let i=0;i<46;i++){const a=rr()*6.28,d=19+rr()*24,m=partMesh(['b22','b42','b21','p42','s22','r22','b32','c11'][rr()*8|0],Object.keys(COL)[rr()*7|0]);m.position.set(Math.cos(a)*d,-.4,Math.sin(a)*d-3);m.rotation.y=rr()*6;m.scale.setScalar(1.500);WS.add(m)}}
 let body=new THREE.Group();WS.add(body);const ghost=new THREE.Group();WS.add(ghost);
 const okM=new THREE.MeshStandardMaterial({color:'#fff',transparent:true,opacity:.6,emissive:'#ffffff',emissiveIntensity:.12}),noM=new THREE.MeshBasicMaterial({color:'#ff2222',transparent:true,opacity:.45});
-const dimM=new THREE.MeshStandardMaterial({color:'#e4ecf2',roughness:.5,transparent:true,opacity:.5}),pickM=new THREE.MeshStandardMaterial({color:'#ffcd1c',emissive:'#ff9d00',emissiveIntensity:.25,roughness:.3});let picked=[];
+const dimM=new THREE.MeshStandardMaterial({color:'#e4ecf2',roughness:.5,transparent:true,opacity:.5}),pickM=new THREE.MeshStandardMaterial({color:'#ffcd1c',emissive:'#ff9d00',emissiveIntensity:.25,roughness:.3});let picked=[];const gunM=new THREE.MeshStandardMaterial({color:'#ff9d3b',emissive:'#ff7a00',emissiveIntensity:.18,roughness:.3}),gunny=p=>GUNK.includes(job(p))||job(p)=='shield';
 const XR={leg:'blue',arm:'green',head:'yellow',body:'white',loose:'black'};
 const orbit={a:.55,e:.32,d:34,y:4.500};
 function wsCam(){const small=W<=760,ox=small?0:138,oy=small?100:0;cam.fov=38;cam.setViewOffset(W,H,ox,oy,W,H);const k=orbit.d*(small?1.35*Math.max(1,.62/(W/H)):Math.max(1,1.25/(W/H)));cam.position.set(Math.sin(orbit.a)*Math.cos(orbit.e)*k,orbit.y+Math.sin(orbit.e)*k,Math.cos(orbit.a)*Math.cos(orbit.e)*k);cam.lookAt(0,orbit.y,0)}
 let gbox={},poser=null;function stand(){poser.root.position.copy(poser.O);const b=new THREE.Box3().setFromObject(poser.root,true);poser.root.position.y-=b.min.y}
-function draw(){WS.remove(body);body=new THREE.Group();poser=null;if((tool=='pose'||tool=='power')&&cur.parts.length){poser=rig(solid(cur.parts));rests(poser);if(tool=='power')poser.mesh.forEach((m,i)=>{const p=poser.parts[i],j=job(p),on=JOBS[j]&&j!='none',me=picked.some(q=>same(q,p));if(me||!on)m.traverse(o=>{if(o.isMesh)o.material=me?pickM:dimM})});body.add(poser.root);stand();WS.add(body);return}const U0=xray||cur.parts.some(p=>p.g)?understand(cur.parts):null;gbox={};cur.parts.forEach((p,i)=>{const m=partMesh(p.t,xray?XR[U0.role[i]]:p.c),h=p.g&&U0.hand?.[i];if(p.g&&h==null)return;if(p.g){const b=U0.B[h],L=gripLen(p);gbox[i]={x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,y0:b.y0*U-L+.4,y1:b.y0*U};gripSeat(m,p,b)}else seat(m,p);body.add(m)});WS.add(body)}
+function draw(){WS.remove(body);body=new THREE.Group();poser=null;if((tool=='pose'||tool=='power'||tool=='join')&&cur.parts.length){poser=rig(solid(cur.parts));rests(poser);if(tool=='join')poser.mesh.forEach((m,i)=>{const p=poser.parts[i],me=picked.some(q=>eq(q,p));if(me||p.j)m.traverse(o=>{if(o.isMesh)o.material=me?pickM:gunM})});if(tool=='power')poser.mesh.forEach((m,i)=>{const p=poser.parts[i],j=job(p),on=JOBS[j]&&j!='none',me=picked.some(q=>same(q,p)),gn=!me&&picked[0]&&gunny(picked[0])&&gunSet().some(q=>eq(q,p));if(me||gn||!on)m.traverse(o=>{if(o.isMesh)o.material=me?pickM:gn?gunM:dimM})});body.add(poser.root);stand();WS.add(body);return}const U0=xray||cur.parts.some(p=>p.g)?understand(cur.parts):null;gbox={};cur.parts.forEach((p,i)=>{const m=partMesh(p.t,xray?XR[U0.role[i]]:p.c),h=p.g&&U0.hand?.[i];if(p.g&&h==null)return;if(p.g){const b=U0.B[h],L=gripLen(p);gbox[i]={x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,y0:b.y0*U-L+.4,y1:b.y0*U};gripAll(m,p,cur.parts,b)}else seat(m,p);body.add(m)});WS.add(body)}
 function show(){draw();know();$('name').value=cur.name;ammoRow()}
 let saveT;function changed(){if(cur.starter){cur.id=uid();delete cur.starter}cur.at=Date.now();const i=bots.findIndex(b=>b.id==cur.id),c=clone(cur);if(i<0)bots.push(c);else bots[i]=c;push(c);try{localStorage.bb_last=cur.id}catch{}show()}
 function edit(f){const before=JSON.stringify(cur.parts);f();cur.parts=heldLast(cur.parts);if(JSON.stringify(cur.parts)==before)return false;hist.push(before);if(hist.length>80)hist.shift();fut=[];changed();return true}
-function step(a,b){if(!a.length)return snd('no');b.push(JSON.stringify(cur.parts));cur.parts=JSON.parse(a.pop());picked=picked.map(q=>cur.parts.find(p=>same(p,q))).filter(Boolean);if(tool=='power')powers();snd('off');changed()}
+function step(a,b){if(!a.length)return snd('no');b.push(JSON.stringify(cur.parts));cur.parts=JSON.parse(a.pop());picked=picked.map(q=>cur.parts.find(p=>same(p,q))).filter(Boolean);if(tool=='power')powers();if(tool=='join')joinPanel();snd('off');changed()}
 function know(){const s=understand(cur.parts).stats,L=[['heart',s.v?s.hp:0,'Toughness'],['speed',Math.round(s.speed*10),'Speed']];
  if(s.wheels)L.push(['wheel',s.wheels,'Wheels']);else L.push(['legs',s.legs,'Legs']);L.push(['arms',s.arms,'Arms']);
  for(const[k,i,n]of[['jet','jet','Can fly'],['wings','wings','Glides'],['spring','jump','Super jump'],['blaster','blaster','Blaster'],['laser','laser','Laser'],['rocket','rocket','Rockets'],['cannon','cannon','Cannon'],['sword','sword','Sword'],['saw','saw','Buzz saw'],['glove','glove','Punch'],['shield','shield','Shield'],['core','core','Extra power'],['ant','aim','Better aim'],['dash','speed','Zoom'],['magnet','magnet','Magnet'],['heal','heal','Fix me']])if(s.c[k])L.push([i,s.c[k],n,k]);
@@ -72,14 +72,16 @@ function look(x,y){ndc.set(x/W*2-1,1-y/H*2);ray.setFromCamera(ndc,cam);const o=r
  if(d.y<0){const t=-o.y/d.y,p=o.clone().addScaledVector(d,t);if(Math.abs(p.x)<=12&&Math.abs(p.z)<=12&&(!best||t<best.t))best={t,n:[0,1,0],i:-1}}
  if(best)best.p=o.clone().addScaledVector(d,best.t);return best}
 const twin=p=>{const[w]=foot(p.t,p.r);return{...p,x:-(p.x+w),r:p.r%2?4-p.r:p.r}},same=(a,b)=>a.t==b.t&&a.x==b.x&&a.y==b.y&&a.z==b.z;
+let riders=[];const withR=q=>[q,...riders.map(o=>({...o,x:q.x+o.dx,y:q.y+o.dy,z:q.z+o.dz}))];
 function spot(t,r,h){if(!h)return null;if(D[t].face&&(h.n[0]||h.n[2]))r=h.n[0]>0?1:h.n[0]<0?3:h.n[2]<0?2:0;const hf=D[t].half?2:1,J=v=>Math.round(v*hf)/hf,[w,d]=foot(t,r),hh=D[t].h,B=cur.parts.map(box),[nx,ny,nz]=h.n,p=h.p,on=h.i>=0?B[h.i]:null;
  let x=nx>0?on.x1:nx<0?on.x0-w:J(p.x-w/2),z=nz>0?on.z1:nz<0?on.z0-d:J(p.z-d/2),y=ny>0?(on?on.y1:0):ny<0?Math.round(p.y/U)-hh:Math.round(p.y/U-hh/2);
  if(hf==1){x=Math.round(x);z=Math.round(z)}y=Math.max(0,y);let best=null;const q={t,r};
  for(let dy=-7;dy<=7;dy++)for(let dx=-2;dx<=2;dx+=1/hf)for(let dz=-2;dz<=2;dz+=1/hf){const c=Math.abs(dx)*1.100+Math.abs(dz)*1.100+Math.abs(dy)*.45+(nx||nz?0:Math.abs(dy)*.6);if(best&&c>=best.c||c>4.200)continue;q.x=x+dx;q.y=y+dy;q.z=z+dz;if(q.y<0||q.y+hh>62||Math.abs(q.x+w/2)>12||Math.abs(q.z+d/2)>12)continue;
   if(mir&&q.x<0&&q.x+w>0&&(w%2==0||hf==2)&&q.x!=-w/2&&Math.abs(q.x+w/2)<=1)continue;
+  if(riders.length){const l=withR(q),bs=l.map(box);if(l.some(o=>o.y<0)||bs.some(b=>B.some(o=>hits(o,b)))||!l.some((o,n)=>o.y==0||cur.parts.some((c,i)=>joins(o,c,bs[n],B[i]))))continue;best={x:q.x,y:q.y,z:q.z,c};continue}
   const b=box(q);if(B.some(o=>hits(o,b)))continue;if(q.y>0&&!cur.parts.some((o,i)=>joins(q,o,b,B[i])))continue;best={x:q.x,y:q.y,z:q.z,c}}
  return best&&{t,r,x:best.x,y:best.y,z:best.z}}
-const pair=p=>{if(!mir)return[p];const m=twin(p);return same(m,p)||hits(box(m),box(p))||cur.parts.some(o=>hits(box(o),box(m)))?[p]:[p,m]};
+const pair=p=>{if(riders.length)return withR(p);if(!mir)return[p];const m=twin(p);return same(m,p)||hits(box(m),box(p))||cur.parts.some(o=>hits(box(o),box(m)))?[p]:[p,m]};
 function setGhost(p,bad){ghost.clear();if(!p)return;for(const q of bad?[p]:pair(p))ghost.add(seat(partMesh(q.t,color,bad?noM:okM),q))}
 let aim=null;
 function hover(x,y,t=sel.t,r=sel.r){const h=look(x,y);aim=spot(t,r,h);if(aim)setGhost(aim);else if(h&&h.i>=0){const[w,d]=foot(t,r);setGhost({t,r,x:Math.round(h.p.x-w/2),y:Math.round(h.p.y/U),z:Math.round(h.p.z-d/2)},true)}else setGhost(null);return aim}
@@ -99,10 +101,10 @@ const ptr=new Map();let press=null;
 const lift=e=>e.pointerType=='mouse'?0:54;
 canvas.addEventListener('pointerdown',e=>{document.activeElement?.blur?.();if(mode!='build')return PLAY?.down?.(e);awake=0;canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size>1){if(grab)dropBack();press=null;setGhost(null);return}
  if(tool=='pose'){const g=e.button==2?null:grabLimb(e.clientX,e.clientY);press={x:e.clientX,y:e.clientY,h:null,move:false,pose:g};if(g)snd('off');return}
- if(tool=='power'){press={x:e.clientX,y:e.clientY,h:null,move:false,tap:1};return}
+ if(tool=='power'||tool=='join'){press={x:e.clientX,y:e.clientY,h:null,move:false,tap:1};return}
  const h=look(e.clientX,e.clientY);press={x:e.clientX,y:e.clientY,h,move:false,right:e.button==2,touch:e.pointerType!='mouse'};
  if(press.right)return;
- if(tool=='hand'&&h&&h.i>=0){const is=withTwin(h.i),p=cur.parts[h.i];grab={before:JSON.stringify(cur.parts),p:{...p,g:undefined}};cur.parts=cur.parts.filter((_,i)=>!is.includes(i));draw();snd('off');hover(e.clientX,e.clientY,p.t,p.r)}
+ if(tool=='hand'&&h&&h.i>=0){const p=cur.parts[h.i],is=p.j?cur.parts.map((_,i)=>i).filter(i=>cur.parts[i].j==p.j):withTwin(h.i);riders=p.j?is.filter(i=>i!=h.i).map(i=>{const o={...cur.parts[i]};delete o.g;return{...o,dx:o.x-p.x,dy:o.y-p.y,dz:o.z-p.z}}):[];grab={before:JSON.stringify(cur.parts),p:{...p,g:undefined}};cur.parts=cur.parts.filter((_,i)=>!is.includes(i));draw();snd('off');hover(e.clientX,e.clientY,p.t,p.r)}
  else if(tool=='add'&&press.touch)hover(e.clientX,e.clientY)});
 canvas.addEventListener('pointermove',e=>{if(mode!='build')return PLAY?.move?.(e);const q=ptr.get(e.pointerId);
  if(!q){if(tool=='add'&&e.pointerType=='mouse'&&!drag)hover(e.clientX,e.clientY);return}
@@ -115,9 +117,9 @@ canvas.addEventListener('pointermove',e=>{if(mode!='build')return PLAY?.move?.(e
  if(tool=='add'&&press.touch&&press.h?.i>=0){hover(e.clientX,e.clientY-lift(e));return}
  if((tool=='erase'||tool=='paint')&&press.h?.i>=0&&!press.right){const h=look(e.clientX,e.clientY);if(tool=='paint'&&h?.i>=0)paint(h.i);return}
  setGhost(null);aim=null;orbit.a-=dx*.008;orbit.e=clamp(orbit.e+dy*.006,-.25,1.45)});
-function dropBack(){cur.parts=JSON.parse(grab.before);grab=null;draw();know()}
-function up(e){if(mode!='build')return PLAY?.up?.(e);if(!ptr.delete(e.pointerId)||!press)return;const p=press;press=null;if(p.pose){if(p.move)savePose(p.pose);return}if(p.tap){if(!p.move){const i=hitPart(e.clientX,e.clientY);if(i>=0){picked=withTwin(i).map(j=>cur.parts[j]);snd('snap')}else picked=[];draw();powers()}return}
- if(grab){const g=grab;if(aim){const a=pair({...aim,c:g.p.c}).map(q=>({...q,c:g.p.c}));grab=null;const now=[...cur.parts,...a];cur.parts=JSON.parse(g.before);edit(()=>cur.parts=now)||show();snd('snap')}else{dropBack();snd('no')}aim=null;setGhost(null);return}
+function dropBack(){riders=[];cur.parts=JSON.parse(grab.before);grab=null;draw();know()}
+function up(e){if(mode!='build')return PLAY?.up?.(e);if(!ptr.delete(e.pointerId)||!press)return;const p=press;press=null;if(p.pose){if(p.move)savePose(p.pose);return}if(p.tap){if(!p.move){const i=hitPart(e.clientX,e.clientY);if(tool=='join'){if(i>=0){const p=cur.parts[i],set=p.j?cur.parts.filter(o=>o.j==p.j):[p],on=picked.some(q=>eq(q,p));picked=on?picked.filter(q=>!set.some(o=>eq(o,q))):[...picked,...set.filter(o=>!picked.some(q=>eq(q,o)))];snd(on?'off':'snap')}draw();joinPanel();return}if(i>=0&&gunMode=='pick'&&picked[0]&&!picked[0].g&&!eq(cur.parts[i],picked[0])){const o=cur.parts[i],k=gun.findIndex(g=>eq(g,o));k>=0?gun.splice(k,1):gun.push(o);snd('snap')}else if(i>=0){if(gunMode=='pick')gunMode='all';picked=withTwin(i).map(j=>cur.parts[j]);gunSet();snd('snap')}else{picked=[];gun=[];if(gunMode=='pick')gunMode='all'}draw();powers()}return}
+ if(grab){const g=grab;if(aim){const a=riders.length?withR({...g.p,...aim,c:g.p.c}).map(({dx,dy,dz,...q})=>q):pair({...aim,c:g.p.c}).map(q=>({...q,c:g.p.c,...(g.p.do?{do:g.p.do}:{}),...(g.p.q?{q:g.p.q}:{})}));riders=[];grab=null;const now=[...cur.parts,...a];cur.parts=JSON.parse(g.before);edit(()=>cur.parts=now)||show();snd('snap')}else{dropBack();snd('no')}aim=null;setGhost(null);return}
  if(p.right)return;
  if(tool=='add'){if(!p.move||(p.touch&&p.h?.i>=0)){if(!p.touch||!aim)hover(e.clientX,e.clientY-(p.move?lift(e):0));if(aim||p.h)put()}return}
  if(p.move||!p.h||p.h.i<0)return;
@@ -146,22 +148,22 @@ $('colors').onclick=e=>{const b=e.target.closest('button');if(!b)return;color=b.
 const AMMO=[['ball','Plain shots'],['fire','Fire shots: keep burning'],['ice','Ice shots: slow them down'],['zap','Zap shots: drain their power']];
 function ammoRow(){const on=cat==3&&cur.parts.some(p=>p.t=='blaster'&&!p.do)||cat==3&&sel.t=='blaster';$('ammo').hidden=!on;if(on)$('ammo').innerHTML=AMMO.map(([k,n])=>`<button data-a="${k}" title="${n}" aria-label="${n}" aria-pressed="${(cur.ammo||'ball')==k}">${ic(k)}</button>`).join('')}
 $('ammo').onclick=e=>{const b=e.target.closest('button');if(b){cur.ammo=b.dataset.a;changed();say(AMMO.find(a=>a[0]==cur.ammo)[1])}};
-const TOOLS=[['add','brick','Build'],['hand','hand','Move'],['pose','elbow','Bend'],['power','power','Powers'],['paint','paint','Paint'],['erase','erase','Take off'],['turn','turn','Turn'],['mirror','mirror','Both sides'],['xray','xray','Legs, arms'],['wake','wake','Wake up'],['camera','camera','Photo'],['dice','dice','Surprise']];
+const TOOLS=[['add','brick','Build'],['hand','hand','Move'],['pose','elbow','Bend'],['power','power','Powers'],['join','link','Connect'],['paint','paint','Paint'],['erase','erase','Take off'],['turn','turn','Turn'],['mirror','mirror','Both sides'],['xray','xray','Legs, arms'],['wake','wake','Wake up'],['camera','camera','Photo'],['dice','dice','Surprise']];
 $('tools').innerHTML=TOOLS.map(([k,i,n])=>`<button class="key" data-t="${k}" title="${n}" aria-label="${n}">${ic(i)}${n}</button>`).join('');
-function chooseTool(t){const was=tool;tool=t;if(was!=t){if(t=='power'){const q=cur.parts.find(p=>GUNK.includes(job(p)))||null;picked=q?withTwin(cur.parts.indexOf(q)).map(j=>cur.parts[j]):[];powers()}if([was,t].some(k=>k=='pose'||k=='power'))draw()}$('tray').hidden=t=='power';$('powers').hidden=t!='power';$('build').classList.toggle('pw',t=='power');if(t=='pose'&&was!='pose')say('Grab an arm, leg or head and bend it');setGhost(null);aim=null;marks()}
-function marks(){for(const b of $('tools').children){const t=b.dataset.t;if(['add','hand','pose','power','paint','erase'].includes(t))b.setAttribute('aria-pressed',tool==t);if(t=='mirror')b.setAttribute('aria-pressed',mir);if(t=='xray')b.setAttribute('aria-pressed',xray)}}
+function chooseTool(t){const was=tool;tool=t;if(was!=t){if(t=='power'){const q=cur.parts.find(p=>GUNK.includes(job(p)))||null;picked=q?withTwin(cur.parts.indexOf(q)).map(j=>cur.parts[j]):[];powers()}if([was,t].some(k=>k=='pose'||k=='power'||k=='join'))draw()}const side=t=='power'||t=='join';$('tray').hidden=side;$('powers').hidden=!side;if(t=='join'&&was!='join'){picked=[];joinPanel()}$('build').classList.toggle('pw',side);if(t=='pose'&&was!='pose')say('Grab an arm, leg or head and bend it');setGhost(null);aim=null;marks()}
+function marks(){for(const b of $('tools').children){const t=b.dataset.t;if(['add','hand','pose','power','join','paint','erase'].includes(t))b.setAttribute('aria-pressed',tool==t);if(t=='mirror')b.setAttribute('aria-pressed',mir);if(t=='xray')b.setAttribute('aria-pressed',xray)}}
 let lastM=[0,0];addEventListener('pointermove',e=>lastM=[e.clientX,e.clientY],true);
 function turn(){sel.r=(sel.r+1)%4;snd('off');if(ghost.children.length)hover(...lastM)}
 $('tools').onclick=e=>{const t=e.target.closest('button')?.dataset.t;if(!t)return;
- if(['add','hand','pose','power','paint','erase'].includes(t))return chooseTool(t);
+ if(['add','hand','pose','power','join','paint','erase'].includes(t))return chooseTool(t);
  if(t=='turn'){turn();say(['Facing front','Facing sideways','Facing back','Facing the other side'][sel.r])}
  if(t=='mirror'){mir=!mir;marks();say(mir?'Both sides build together':'One side at a time')}
- if(t=='xray'){xray=!xray;marks();draw();if(xray&&(tool=='pose'||tool=='power'))chooseTool('add');if(xray)say('Blue = legs. Green = arms. Yellow = head. Black = loose bricks.')}
+ if(t=='xray'){xray=!xray;marks();draw();if(xray&&(tool=='pose'||tool=='power'||tool=='join'))chooseTool('add');if(xray)say('Blue = legs. Green = arms. Yellow = head. Black = loose bricks.')}
  if(t=='wake'){awake=awake?0:4;if(awake)aliveOn()}
  if(t=='camera')$('pFile').click();
  if(t=='dice'){const c={id:uid(),name:pick(['Zip','Clank','Turbo','Bolt','Rocky','Sparky','Gizmo','Crunch'])+' '+(Math.random()*90+10|0),parts:surprise(),brain:pick(['near','far']),ammo:pick(AMMO)[0]};open(c);changed();awake=2;aliveOn();snd('win')}};
 let alive=null;function aliveOn(){if(alive)WS.remove(alive.root);if(!cur.parts.length){awake=0;return}alive=rig(solid(cur.parts));WS.add(alive.root);alive.root.position.copy(alive.O);snd('whoosh')}
-function open(b){cur=clone(b);cur.starter=!!b.starter;hist=[];fut=[];awake=0;try{localStorage.bb_last=cur.id}catch{}const s=cur.parts.length?Math.max(...cur.parts.map(p=>box(p).y1))*U:4;orbit.y=clamp(s/2,3,10);orbit.d=clamp(18+s*1.700,28,60);lastKnow={};const po=cur.parts.some(p=>p.q);tool=po?'pose':tool=='pose'||tool=='power'?'add':tool;picked=[];$('tray').hidden=false;$('powers').hidden=true;$('build').classList.remove('pw');marks();show()}
+function open(b){cur=clone(b);cur.starter=!!b.starter;hist=[];fut=[];awake=0;try{localStorage.bb_last=cur.id}catch{}const s=cur.parts.length?Math.max(...cur.parts.map(p=>box(p).y1))*U:4;orbit.y=clamp(s/2,3,10);orbit.d=clamp(18+s*1.700,28,60);lastKnow={};const po=cur.parts.some(p=>p.q);tool=po?'pose':tool=='pose'||tool=='power'||tool=='join'?'add':tool;picked=[];$('tray').hidden=false;$('powers').hidden=true;$('build').classList.remove('pw');marks();show()}
 let toastT;function say(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,2600)}
 for(const[i,n]of[['bGarage','garage'],['bUndo','undo'],['bRedo','redo'],['bQuit','back'],['pX','x'],['vL','back'],['vR','next']])$(i).innerHTML=ic(n);
 $('bSound').innerHTML=ic(quiet?'mute':'sound');$('bSound').onclick=()=>{quiet=!quiet;$('bSound').innerHTML=ic(quiet?'mute':'sound');try{localStorage.bb_quiet=quiet?'1':'0'}catch{}};
@@ -171,23 +173,35 @@ $('name').onchange=()=>{cur.name=$('name').value.trim()||'Robot';changed()};$('n
 addEventListener('keydown',e=>{if(e.target.matches('input')||mode!='build'||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k=='z'){e.preventDefault();e.shiftKey?step(fut,hist):step(hist,fut)}else if(k=='r')turn();else if(k=='m'){mir=!mir;marks()}else if(k=='x')chooseTool('erase');else if(k=='b')chooseTool('add')});
 
 /* move a weapon into a hand and raise that arm, or put it back where it was */
-function hold(s){const p0=picked[0];if((p0.g?.s||0)==s)return;edit(()=>{const p=cur.parts.find(o=>same(o,p0)&&JSON.stringify(o.g)==JSON.stringify(p0.g));const armOf=v=>{const R=understand(cur.parts),as=R.limbs.filter(l=>l.kind=='arm'),l=as.find(l=>l.side==v)||as[0];if(!l)return[];const R2=(R.balls||[]).filter(b=>l.parts.includes(b.b)).map(b=>b.b);return(R2.length?R2:[Math.min(...l.parts)]).map(i=>R.parts[i])};
-  if(p.g){const a=armOf(p.g.s),q=p.g.q||[];a.forEach((o,i)=>{if(q[i])o.q=q[i];else delete o.q});delete p.g}
-  if(s){const busy=cur.parts.find(o=>o.g&&o.g.s==s);if(busy){const a=armOf(s),q=busy.g.q||[];a.forEach((o,i)=>{if(q[i])o.q=q[i];else delete o.q});delete busy.g}
-   const a=armOf(s);p.g={s,q:a.map(o=>o.q||null)};a.forEach((o,i)=>o.q=i?rot(-.24,0):rot(a.length>1?-1.250:-1.450,0));if(!p.do&&D[p.t].k!=3)p.do={k:'blaster',w:'press',a:'ball',s:1}}
-  picked=[p]});picked=[cur.parts.find(q=>same(q,p0))].filter(Boolean);snd('snap');draw();powers();if(s)say('Now he aims it when he shoots')}
+let gun=[],gunMode='all';
+const eq=(o,p)=>same(o,p)&&!o.g==!p.g;
+function gunSet(){const p=picked[0];if(!p)return gun=[];if(p.g)return gun=cur.parts.filter(o=>o.g&&o.g.s==p.g.s);const i=cur.parts.findIndex(o=>eq(o,p));if(gunMode=='all'||p.j)gun=gunPieces(cur.parts,i).map(k=>cur.parts[k]);else if(gunMode=='one')gun=[p];else gun=[p,...gun.filter(g=>g!=p&&!eq(g,p)).map(g=>cur.parts.find(o=>eq(o,g))).filter(Boolean)];return gun}
+function hold(s){const p0=picked[0],set=gunSet().slice();if((p0.g?.s||0)==s)return;if(s&&set.some(q=>D[q.t].ball)){snd('no');return say('Arms, legs and necks can not be held. Pick other pieces.')}edit(()=>{const armOf=v=>{const R=understand(cur.parts),as=R.limbs.filter(l=>l.kind=='arm'),l=as.find(l=>l.side==v)||as[0];if(!l)return[];const own=(R.balls||[]).filter(b=>l.parts.includes(b.b)).map(b=>b.b);return(own.length?own:[Math.min(...l.parts)]).map(i=>R.parts[i])},drop=v=>{const l=cur.parts.filter(o=>o.g&&o.g.s==v);if(!l.length)return;const a=armOf(v),q=(l.find(o=>!o.g.f)||l[0]).g.q||[];a.forEach((o,i)=>{if(q[i])o.q=q[i];else delete o.q});l.forEach(o=>delete o.g)};
+  const mine=set.map(g=>cur.parts.find(o=>eq(o,g))).filter(Boolean),p=cur.parts.find(o=>eq(o,p0));if(p.g)drop(p.g.s);
+  if(s){drop(s);const a=armOf(s);if(!a.length)return;for(const o of mine)if(o!=p)o.g={s,f:1};p.g={s,q:a.map(o=>o.q||null)};a.forEach((o,i)=>o.q=i?rot(-.24,0):rot(a.length>1?-1.250:-1.450,0));if(!p.do&&D[p.t].k!=3)p.do={k:'blaster',w:'press',a:'ball',s:1}}});
+ picked=[cur.parts.find(q=>same(q,p0))].filter(Boolean);snd('snap');draw();if(tool=='power')powers();if(s)say('Now he aims it when he shoots')}
+/* connect: chosen pieces become one piece that moves, gets held and fires together */
+function joinPanel(){const n=picked.length,js=new Set(picked.map(p=>p.j||0)),one=n>1&&js.size==1&&!js.has(0),arms=one&&understand(cur.parts).stats.arms,held=picked[0]?.g?.s||0;
+ $('powers').innerHTML=n?`<h3 style="font-size:20px">${n} piece${n>1?'s':''} picked</h3><div class="g2">${one?btn('c','cut','cut','Break apart'):btn('c','join','link','Connect',n>1)}${btn('c','clear','x','Start over')}</div>${one?'':`<p class="tip">${ic('tap')}Tap more pieces, then tap Connect.</p>`}${arms?`<h3>Where is it?</h3><div class="g3">${[[1,'handL','Left hand'],[-1,'handR','Right hand'],[0,'body','On body']].map(([v,i,t])=>btn('h',v,i,t,held==v)).join('')}</div>`:''}${one?`<h3>What can it do?</h3><div class="g2">${btn('c','power','power','Powers')}</div>`:''}`:`<div class="none">${ic('link')}<b>Tap the pieces you want to connect</b></div>`}
+let lastJ=0;
+function joinDo(g,k){if(g=='c'&&k=='clear')picked=[];
+ if(g=='c'&&k=='join'){if(picked.length<2)return say('Pick at least two pieces');const id=Math.max(0,...cur.parts.map(p=>p.j||0))+1,old=picked;edit(()=>old.forEach(q=>{const p=cur.parts.find(o=>eq(o,q));if(p)p.j=id}));picked=cur.parts.filter(p=>p.j==id);snd('win');say('Connected! Now they work as one piece')}
+ if(g=='c'&&k=='cut'){const id=picked[0].j;if(picked[0].g){picked=[picked.find(p=>p.g&&!p.g.f)||picked[0]];hold(0)}edit(()=>cur.parts.forEach(p=>{if(p.j==id)delete p.j}));picked=[];snd('off')}
+ if(g=='c'&&k=='power'){const l=picked.find(p=>GUNK.includes(job(p)))||picked[0];chooseTool('power');picked=[cur.parts.find(p=>eq(p,l))].filter(Boolean);gunSet();draw();powers();return}
+ if(g=='h'){const id=picked[0].j,l=picked.find(p=>p.g&&!p.g.f)||picked.find(p=>GUNK.includes(job(p)))||picked.reduce((a,p)=>D[p.t].h>D[a.t].h?p:a);picked=[l];hold(+k);picked=cur.parts.filter(p=>p.j==id)}
+ draw();joinPanel()}
 /* powers: tap a piece, then choose with pictures */
 const btn=(g,k,i,n,on)=>`<button data-g="${g}" data-k="${k}" aria-pressed="${!!on}">${ic(i)}<span>${n}</span></button>`;
 let dots='';P.s0='<circle cx="12" cy="12" r="3" fill="currentColor"/>';P.s1='<circle cx="12" cy="12" r="6" fill="currentColor"/>';P.s2='<circle cx="12" cy="12" r="10" fill="currentColor"/>';
 function powers(){const p=picked[0],el=$('powers');if(!p){el.innerHTML=`<div class="none">${ic('tap')}<b>Tap any piece on your robot</b></div>`;return}
  const k=job(p),j=JOBS[k]?k:'none',w=when(p),shot=j=='blaster',a=p.do?.a||cur.ammo||'ball',sz=p.do?.s??1,gun=GUNK.includes(j);
  el.innerHTML=`<div class="head"><img alt="" src="${shots([partMesh(p.t,p.c)])[0]}"><b>${D[p.t].n}</b><button id="tryIt" class="key">${ic('target')}Try it</button></div>
- ${(gun||j=='shield')&&understand(cur.parts).stats.arms?`<h3>Where is it?</h3><div class="g3">${[[1,'handL','Left hand'],[-1,'handR','Right hand'],[0,'body','On body']].map(([v,i,n])=>btn('g',v,i,n,(p.g?.s||0)==v)).join('')}</div>`:''}
+ ${(gun||j=='shield')&&understand(cur.parts).stats.arms?`${p.g?'':`<h3>Which pieces?</h3><div class="g3">${[['all','gunall','Whole gun'],['one','gunone','Just this'],['pick','link','I choose']].map(([k,i,n])=>btn('p',k,i,n,gunMode==k)).join('')}</div>`}<h3>Where is it?</h3><div class="g3">${[[1,'handL','Left hand'],[-1,'handR','Right hand'],[0,'body','On body']].map(([v,i,n])=>btn('g',v,i,n,(p.g?.s||0)==v)).join('')}</div>`:''}
  <h3>What does it do?</h3><div class="g3">${Object.entries(JOBS).map(([q,[i,n]])=>btn('k',q,i,n,q==j)).join('')}</div>
  ${PRESSY.includes(j)?`<h3>When?</h3><div class="g2">${Object.entries(WHEN).map(([q,[i,n]])=>btn('w',q,i,n,q==w)).join('')}</div>`:''}
  ${shot?`<h3>Shoots what?</h3><div class="g4">${[['ball','Plain'],['fire','Fire'],['ice','Ice'],['zap','Zap']].map(([q,n])=>btn('a',q,q,n,q==a)).join('')}</div>`:''}
  ${gun?`<h3>How big?</h3><div class="g3">${[['Small, fast'],['Medium'],['Big, slow']].map((n,i)=>btn('s',i,'s'+i,n,i==sz)).join('')}</div>`:''}`}
-$('powers').onclick=e=>{if(e.target.closest('#tryIt'))return practice();const b=e.target.closest('button[data-g]');if(!b||!picked.length)return;const{g,k}=b.dataset,top=$('powers').scrollTop;if(g=='g'){hold(+k);$('powers').scrollTop=top;return}
+$('powers').onclick=e=>{if(e.target.closest('#tryIt'))return practice();const b=e.target.closest('button[data-g]');if(!b||!picked.length)return;if(tool=='join')return joinDo(b.dataset.g,b.dataset.k);const{g,k}=b.dataset,top=$('powers').scrollTop;if(g=='p'){gunMode=k;gunSet();draw();powers();if(k=='pick'){const l=picked[0];gunMode='all';chooseTool('join');picked=[l];draw();joinPanel();return}$('powers').scrollTop=top;return}if(g=='g'){hold(+k);$('powers').scrollTop=top;return}
  edit(()=>{for(const q of picked){const p=cur.parts.find(o=>same(o,q));if(p)p.do={k:JOBS[job(p)]?job(p):'none',w:when(p),a:p.do?.a||cur.ammo||'ball',s:p.do?.s??1,[g]:g=='s'?+k:k}}});picked=picked.map(q=>cur.parts.find(p=>same(p,q))).filter(Boolean);snd('snap');draw();powers();$('powers').scrollTop=top;if(g=='w')say(WHENT[k])};
 
 /* garage */

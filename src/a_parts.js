@@ -3,6 +3,8 @@ const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z), clam
 
 /* ---------- picture buttons ---------- */
 const P={
+link:'<path d="M10 14a4 4 0 0 0 5.700 0l3.500-3.500a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.500 3.500a4 4 0 0 0 5.700 5.700l1.500-1.500"/>',cut:'<path d="M10 14l-3 3a3.600 3.600 0 0 1-5-5l3-3M14 10l3-3a3.600 3.600 0 0 1 5 5l-3 3M9 3v3M4 5l2 2M15 21v-3M20 19l-2-2"/>',
+gunall:'<path d="M2 9h13v5H2zM15 10h7v3h-7zM5 14l-1 6h4l1-6M6 9V6h5v3" fill="#ff9d3b"/>',gunone:'<path d="M2 9h13v5H2zM5 14l-1 6h4l1-6M6 9V6h5v3" opacity=".35"/><path d="M15 10h7v3h-7z" fill="#ffcd1c"/>',
 handL:'<rect x="6" y="3" width="7" height="6" rx="1"/><path d="M6 11h7v7H6zM7.500 18v3M11.500 18v3M4 12v5M13 12.500h5"/><path d="M17 10h5v3.500h-3V16h-2z" fill="#e3262e"/>',handR:'<rect x="11" y="3" width="7" height="6" rx="1"/><path d="M11 11h7v7h-7zM12.500 18v3M16.500 18v3M20 12v5M11 12.500H6"/><path d="M7 10H2v3.500h3V16h2z" fill="#e3262e"/>',body:'<rect x="8.500" y="3" width="7" height="6" rx="1"/><path d="M7 11h10v7H7zM9 18v3M15 18v3M5 12v5M19 12v5"/><path d="M10 12.500h4v4h-4z" fill="#e3262e"/>',
 grab:'<path d="M5 13V8M9 12V6M13 12V6M17 13V8M5 13c0 5 2 8 6 8s6-3 6-8"/><path d="M7 3h8v2H7z" fill="currentColor"/>',mega:'<path d="M12 2v5M9 5l3-3 3 3M4 22V12h16v10M9 22v-5h6v5" /><path d="M8 12V8h8v4" fill="currentColor" fill-opacity=".3"/>',
 robot2:'<rect x="6" y="4" width="12" height="9" rx="1.500" fill="#e3262e"/><path d="M9 8h.01M15 8h.01" stroke="#fff" stroke-width="3"/><path d="M8 13v7M16 13v7M3 14l3-4M21 14l-3-4"/>',boss:'<path d="M4 9h16v12H4z" fill="#e3262e"/><path d="M7 9V4l3 3h4l3-3v5M8.500 13h.01M15.500 13h.01M8 17h8"/>',ring:'<circle cx="12" cy="12" r="9" stroke="#ffb400" stroke-width="4"/>',box:'<path d="M3 8l9-5 9 5v9l-9 5-9-5z" fill="#ffcd1c" fill-opacity=".6"/><path d="M3 8l9 5 9-5M12 13v9"/>',help:'<circle cx="12" cy="7" r="4" fill="#ffcd1c"/><path d="M6 21v-5a6 6 0 0 1 12 0v5M3 4l2 2M21 4l-2 2"/>',flag:'<path d="M5 22V3"/><path d="M5 4h13l-3 4.500L18 13H5z" fill="#1d9c4b"/>',
@@ -160,10 +162,16 @@ const WHEN={press:['tap','I tap'],near:['near','Enemy is close'],hit:['crack','I
 const job=p=>p.do?p.do.k:D[p.t].jet?'jet':p.t,when=p=>p.do?.w||'press';
 
 /* ---------- the brain: works out legs, arms, head and powers from the shape ---------- */
-const heldLast=l=>[...l.filter(p=>!p.g),...l.filter(p=>p.g)];
+const heldLast=l=>{const h=l.filter(p=>p.g);for(const s of[1,-1]){const m=h.filter(p=>p.g.s==s);if(m.length&&!m.some(p=>!p.g.f))delete m[0].g.f}return[...l.filter(p=>!p.g),...h]};
 const upright=t=>{const d=D[t];return d.mz?d.mz[1]>d.mz[2]+1:d.h*U>Math.max(d.w,d.d)};
 /* in the hand a piece points along the arm, so raising the arm aims it */
 function gripSeat(o,p,b){setHinge(o,p);const d=D[p.t],x=(b.x0+b.x1)/2,y=b.y0*U,z=(b.z0+b.z1)/2;o.rotation.set(0,0,0);if(upright(p.t)){o.rotation.x=Math.PI;o.position.set(x,y+Math.min(.5,d.h*U*.2),z)}else{o.rotation.x=Math.PI/2;o.position.set(x,y+Math.max(0,d.d/2-1.300)-d.d*.5+.9,z-d.h*U/2)}return o}
+/* a gun made of many pieces keeps its shape: the barrel leads and the rest follow it */
+const plainSeat=p=>{const o=seat(new THREE.Group,{...p,g:undefined});o.updateMatrix();return o.matrix};
+function gripAll(o,p,parts,b){const same=parts.filter(q=>q.g&&q.g.s==p.g.s),lead=same.find(q=>!q.g.f)||p;if(same.length<2)return gripSeat(o,p,b);const G=gripSeat(new THREE.Group,lead,b);G.position.z+=1.050;G.updateMatrix();const m=G.matrix.clone().multiply(plainSeat(lead).invert()).multiply(plainSeat(p));setHinge(o,p);m.decompose(o.position,o.quaternion,o.scale);return o}
+/* the pieces that belong to a gun: everything that would come off with it */
+function gunPieces(parts,i){const p=parts[i];if(p.j)return parts.map((_,k)=>k).filter(k=>parts[k].j==p.j);const R=understand(parts),all=parts.map((_,k)=>k).filter(k=>R.links[k].length&&!parts[k].g);if(R.core==null||p.g||i==R.core)return[i];const tail=R.comps(new Set(all.filter(k=>k!=i))).filter(c=>!c.includes(R.core)&&c.length<9).flat();if(R.role[i]!='body')return[i,...tail.filter(k=>!D[parts[k].t].ball)];
+ const c=R.comps(new Set(all.filter(k=>!D[parts[k].t].all))).find(c=>c.includes(i))||[i];return!c.includes(R.core)&&c.length<15&&c.every(k=>R.role[k]=='body'&&!/eyes|visor|sface/.test(parts[k].t))?c:[i,...tail]}
 const gripLen=p=>upright(p.t)?D[p.t].h*U:D[p.t].d;
 function understand(parts){const n=parts.findIndex(p=>p.g);if(n<0)return understand0(parts);const R=understand0(parts.slice(0,n));R.parts=parts;R.hand={};R.loose??=[];
  for(let i=n;i<parts.length;i++){const as=R.limbs.filter(l=>l.kind=='arm'),l=as.find(l=>l.side==parts[i].g.s)||as[0];R.links[i]=[];if(!l){R.role[i]='loose';R.loose.push(i);R.B[i]={...R.B[0]};continue}
@@ -219,7 +227,7 @@ function rig(parts){const R=understand(parts),root=new THREE.Group(),B=R.B;R.roo
  if(R.head){R.head.g=grp(R.head.piv);rest(R.head.g,R.head.ball?R.head.ball.b:Math.min(...R.head.parts));if(R.head.ball)R.head.ball.g=R.head.g;R.head.parts.forEach(i=>home[i]=[R.head.g,R.head.piv])}
  for(const s of R.balls)if(s.up){s.g=new THREE.Group();s.g.position.copy(s.piv).sub(s.up.piv);s.up.g.add(s.g);rest(s.g,s.b);s.sub.forEach(i=>home[i]=[s.g,s.piv]);const l=R.limbs.find(l=>l.parts.includes(s.b));if(l)l.sub.push(s)}
  R.O=O;
- parts.forEach((p,i)=>{const m=p.g&&R.hand?.[i]!=null?gripSeat(partMesh(p.t,p.c),p,B[R.hand[i]]):seat(partMesh(p.t,p.c),p),[g,o]=home[i];m.position.sub(o);g.add(m);m.userData.i=i;R.mesh[i]=m;if(m.userData.spin)R.spins.push(m.userData.spin);const j=job(p);if(j=='jet')R.jets.push(m);if(PRESSY.includes(j)&&when(p)=='press')R.press.add(j);if(GUNK.includes(j))(R.guns[j]??=[]).push({i,m,w:when(p),a:p.do?.a,s:p.do?.s??1,limb:R.limbs.find(l=>l.parts.includes(i))})});
+ parts.forEach((p,i)=>{const m=p.g&&R.hand?.[i]!=null?gripAll(partMesh(p.t,p.c),p,parts,B[R.hand[i]]):seat(partMesh(p.t,p.c),p),[g,o]=home[i];m.position.sub(o);g.add(m);m.userData.i=i;R.mesh[i]=m;if(m.userData.spin)R.spins.push(m.userData.spin);const j=job(p);if(j=='jet')R.jets.push(m);if(PRESSY.includes(j)&&when(p)=='press')R.press.add(j);if(GUNK.includes(j))(R.guns[j]??=[]).push({i,m,w:when(p),a:p.do?.a,s:p.do?.s??1,limb:R.limbs.find(l=>l.parts.includes(i))})});
  home.forEach(([g],i)=>R.segOf[i]=g==torso?null:g);R.homeG=home.map(h=>h[0]);R.hinges=[];R.mesh.forEach((m,i)=>{const h=m.userData.hinge;if(h){rest(h,i);R.segOf[i]=h;R.hinges.push(h)}});
  if(!Object.keys(R.guns).some(k=>D[k].melee))for(const l of R.limbs)if(l.kind=='arm'){const i=l.parts.reduce((a,i)=>B[i].y0<B[a].y0?i:a);(R.guns.fist??=[]).push({i,m:R.mesh[i],w:'press',s:1,limb:l});R.press.add('fist')}
  R.wheels=R.spins.filter(s=>parts[s.parent.userData.i].t=='wheel');R.saws=R.spins.filter(s=>parts[s.parent.userData.i].t=='saw');return R}
@@ -287,7 +295,7 @@ function pack(){const out=[],A=(t,x,y,z,c,ro=0,q)=>out.push({t,x,y,z,r:ro,c,...(
  A('limb2',2,18,-.5,'brown',1,rot(-.45,1.050));A('limbS',2,11,-.5,I,1,rot(-.3,-.85));
  A('neck',-.5,26,-.5,g);A('sface',-1,28,0,'black');A('tube',-1,28,-1,'brown',2);return tidy(out)}
 /* keep only parts that fit without bumping */
-function tidy(l){const out=[];for(const p of l||[]){if(!D[p?.t])continue;const hf=v=>Math.round(+v*2)/2||0,q={t:p.t,x:hf(p.x),y:Math.max(0,Math.round(+p.y)||0),z:hf(p.z),r:(Math.round(+p.r)||0)&3,c:COL[p.c]?p.c:'red'};if(Array.isArray(p.q)&&p.q.length==4&&p.q.every(Number.isFinite)&&Math.abs(Math.hypot(...p.q)-1)<.05)q.q=p.q.map(Number);if(p.v)q.v=1;if(p.g&&(p.g.s==1||p.g.s==-1)){q.g={s:p.g.s};if(Array.isArray(p.g.q))q.g.q=p.g.q}if(p.do&&JOBS[p.do.k])q.do={k:p.do.k,w:WHEN[p.do.w]?p.do.w:'press',a:SHOTS.includes(p.do.a)?p.do.a:'ball',s:clamp(+p.do.s|0,0,2)};const b=box(q);if(Math.abs(q.x)>14||Math.abs(q.z)>14||q.y>70)continue;if(q.g||!out.some(o=>hits(box(o),b)))out.push(q);if(out.length>=300)break}return heldLast(out)}
+function tidy(l){const out=[];for(const p of l||[]){if(!D[p?.t])continue;const hf=v=>Math.round(+v*2)/2||0,q={t:p.t,x:hf(p.x),y:Math.max(0,Math.round(+p.y)||0),z:hf(p.z),r:(Math.round(+p.r)||0)&3,c:COL[p.c]?p.c:'red'};if(Array.isArray(p.q)&&p.q.length==4&&p.q.every(Number.isFinite)&&Math.abs(Math.hypot(...p.q)-1)<.05)q.q=p.q.map(Number);if(p.v)q.v=1;if(p.j>0)q.j=p.j|0;if(p.g&&(p.g.s==1||p.g.s==-1)){q.g={s:p.g.s};if(p.g.f)q.g.f=1;if(Array.isArray(p.g.q))q.g.q=p.g.q}if(p.do&&JOBS[p.do.k])q.do={k:p.do.k,w:WHEN[p.do.w]?p.do.w:'press',a:SHOTS.includes(p.do.a)?p.do.a:'ball',s:clamp(+p.do.s|0,0,2)};const b=box(q);if(Math.abs(q.x)>14||Math.abs(q.z)>14||q.y>70)continue;if(q.g||!out.some(o=>hits(box(o),b)))out.push(q);if(out.length>=300)break}return heldLast(out)}
 const CAP={id:'cap',name:'Cap',brain:'near',ammo:'ball',starter:true,parts:cookBall({real:1,backColor:'white',top:'cap'})};
 const PACK={id:'pack',name:'Pack',brain:'far',ammo:'ball',starter:true,parts:pack()};
 const START=[CAP,PACK,...[

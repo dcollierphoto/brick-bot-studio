@@ -239,7 +239,8 @@ function understand0(parts){
 function stats(parts,R){const c={};let v=0;for(const p of parts){const j=job(p);c[j]=(c[j]||0)+1;if(p.t=='wheel'&&j!='wheel')c.wheel=(c.wheel||0)+1;v+=D[p.t].w*D[p.t].d*D[p.t].h/3}
  const legs=R.limbs.filter(l=>l.kind=='leg').length,arms=R.limbs.filter(l=>l.kind=='arm').length,wheels=c.wheel||0;
  const heavy=clamp(1.22-v/190,.5,1.15);
- return{c,v,legs,arms,wheels,hp:Math.round(clamp(70+v*1.15,70,290)),speed:(wheels?15:legs?10.500:6)*heavy,fly:!!c.jet,wing:!!c.wings,jump:c.spring?19:12.500,regen:16*(1+.6*(c.core||0)),aim:!!c.ant,power:['blaster','laser','rocket','cannon','sword','saw','glove'].reduce((s,k)=>s+(c[k]||0),0)}}
+ const power=['blaster','laser','rocket','cannon','sword','saw','glove'].reduce((s,k)=>s+(c[k]||0),0),over=Math.max(0,power-6),load=Math.max(.4,1/(1+over*.03)),turn=over?Math.max(.75,6/(1+over*.09)):0;
+ return{c,v,legs,arms,wheels,load,turn,hp:Math.round(clamp(70+v*1.15,70,290)),speed:(wheels?15:legs?10.500:6)*heavy*load,fly:!!c.jet,wing:!!c.wings,jump:c.spring?19:12.500,regen:16*(1+.6*(c.core||0)),aim:!!c.ant,power}}
 
 /* a jointed 3D robot that can move */
 function rig(parts){const R=understand(parts),root=new THREE.Group(),B=R.B;R.root=root;

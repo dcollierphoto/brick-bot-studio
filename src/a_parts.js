@@ -3,6 +3,7 @@ const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z), clam
 
 /* ---------- picture buttons ---------- */
 const P={
+dodge:'<path d="M4 17a8 8 0 1 1 13 2"/><path d="M21 15l-4 4.500-4.500-3.500"/><circle cx="12" cy="12" r="2.500" fill="currentColor"/>',bang:'<path d="M12 2l2 5 5-2-2 5 5 2-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-2-2-5 5 2z" fill="currentColor" fill-opacity=".25"/>',reach:'<path d="M2 12h20M17 7l5 5-5 5M5 8v8"/>',
 link:'<path d="M10 14a4 4 0 0 0 5.700 0l3.500-3.500a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.500 3.500a4 4 0 0 0 5.700 5.700l1.500-1.500"/>',cut:'<path d="M10 14l-3 3a3.600 3.600 0 0 1-5-5l3-3M14 10l3-3a3.600 3.600 0 0 1 5 5l-3 3M9 3v3M4 5l2 2M15 21v-3M20 19l-2-2"/>',
 gunall:'<path d="M2 9h13v5H2zM15 10h7v3h-7zM5 14l-1 6h4l1-6M6 9V6h5v3" fill="#ff9d3b"/>',gunone:'<path d="M2 9h13v5H2zM5 14l-1 6h4l1-6M6 9V6h5v3" opacity=".35"/><path d="M15 10h7v3h-7z" fill="#ffcd1c"/>',
 handL:'<rect x="6" y="3" width="7" height="6" rx="1"/><path d="M6 11h7v7H6zM7.500 18v3M11.500 18v3M4 12v5M13 12.500h5"/><path d="M17 10h5v3.500h-3V16h-2z" fill="#e3262e"/>',handR:'<rect x="11" y="3" width="7" height="6" rx="1"/><path d="M11 11h7v7h-7zM12.500 18v3M16.500 18v3M20 12v5M11 12.500H6"/><path d="M7 10H2v3.500h3V16h2z" fill="#e3262e"/>',body:'<rect x="8.500" y="3" width="7" height="6" rx="1"/><path d="M7 11h10v7H7zM9 18v3M15 18v3M5 12v5M19 12v5"/><path d="M10 12.500h4v4h-4z" fill="#e3262e"/>',
@@ -234,12 +235,12 @@ function rig(parts){const R=understand(parts),root=new THREE.Group(),B=R.B;R.roo
 /* s: walk 0..1, t: time, swing 0..1 */
 const _a=new THREE.Quaternion(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),bend=(g,x,z=0,keep=1)=>{g.quaternion.setFromEuler(_e.set(x,0,z));if(keep)g.quaternion.multiply(g.userData.rest)};
 function rests(R){for(const l of R.limbs){bend(l.g,0);l.sub.forEach(s=>bend(s.g,0))}if(R.head)bend(R.head.g,0)}
-function pose(R,o){const{t,walk=0,fly=0,swing=0,aim=0,look=0,dance=0,ready=0,dt=.016}=o,roll=R.stats.wheels>0,w=R.stats.legs&&!roll?walk:0;
+function pose(R,o){const{t,walk=0,fly=0,swing=0,aim=0,look=0,dance=0,ready=0,rec=0,dt=.016}=o,roll=R.stats.wheels>0,w=R.stats.legs&&!roll?walk:0;
  for(const l of R.limbs){const n=l.sub.length;if(l.kind=='leg'){const x=roll?0:Math.sin(t*9+l.ph)*(n?.55:.62)*w*(1-fly)-(n?fly*.35:-fly*.3),k=n?Math.max(0,Math.cos(t*9+l.ph))*.95*w*(1-fly)+fly*.8:0;bend(l.g,x,0,0);l.sub.forEach((s,i)=>bend(s.g,i==0&&n>1||n==1&&R.parts[s.b].t!='ankle'?k:-(x+k)*.6,0,0))}
   else{const guns=Object.keys(R.guns).filter(k=>R.guns[k].some(g=>g.limb==l&&!g.gone)),melee=guns.some(k=>D[k].melee),hit=melee?Math.sin(swing*Math.PI):0,gun=n&&guns.some(k=>!D[k].melee&&k!='shield')?aim:0;
-   bend(l.g,Math.sin(t*9+(l.side>0?Math.PI:0))*.4*walk*(1-aim)-hit*1.900-gun*.5-dance*(2.500+Math.sin(t*10+l.side)*.4),l.side*(fly*.22+Math.sin(t*2)*.02+dance*.15));l.sub.forEach((s,i)=>bend(s.g,-.35*walk+hit*.5-dance*.3,0));const gunny=ready>.01&&!dance&&!hit&&l.holds?.some(i=>{const j=job(R.parts[i]);return GUNK.includes(j)&&!D[j].melee&&R.mesh[i].parent==R.homeG?.[i]});if(gunny){const top=n?-1.300:-1.520;l.g.quaternion.slerp(_a.setFromEuler(_e.set(top-aim*.08,-l.side*.12,0)),ready);l.sub.forEach(s=>s.g.quaternion.slerp(_a.setFromEuler(_e.set(-.24,0,0)),ready))}}}
+   bend(l.g,Math.sin(t*9+(l.side>0?Math.PI:0))*.4*walk*(1-aim)-hit*1.900-gun*.5-dance*(2.500+Math.sin(t*10+l.side)*.4),l.side*(fly*.22+Math.sin(t*2)*.02+dance*.15));l.sub.forEach((s,i)=>bend(s.g,-.35*walk+hit*.5-dance*.3,0));const gunny=ready>.01&&!dance&&!hit&&l.holds?.some(i=>{const j=job(R.parts[i]);return GUNK.includes(j)&&!D[j].melee&&R.mesh[i].parent==R.homeG?.[i]});if(gunny){const top=n?-1.300:-1.520;l.g.quaternion.slerp(_a.setFromEuler(_e.set(top-aim*.08-rec*.3,-l.side*.12,0)),ready);l.sub.forEach(s=>s.g.quaternion.slerp(_a.setFromEuler(_e.set(-.24,0,0)),ready))}}}
  R.torso.position.y=(w?Math.abs(Math.sin(t*9))*.22*w*(1-fly):0)+(!R.stats.legs&&!roll?Math.abs(Math.sin(t*8))*.9*walk:0)+dance*Math.abs(Math.sin(t*8))*.8-(R.drop||0);
- R.torso.rotation.x=fly*.16+walk*.05;R.torso.rotation.z=Math.sin(t*9)*.03*w;R.torso.rotation.y=dance*Math.sin(t*5)*.4;
+ R.torso.rotation.x=fly*.16+walk*.05-rec*.09;R.torso.rotation.z=Math.sin(t*9)*.03*w;R.torso.rotation.y=dance*Math.sin(t*5)*.4;
  if(R.head){_e.set(0,look+Math.sin(t*1.300)*.14,0);R.head.g.quaternion.setFromEuler(_e).multiply(R.head.g.userData.rest)}
  for(const s of R.wheels)s.rotation.x+=walk*dt*11;for(const s of R.saws)s.rotation.x+=dt*(swing?34:5)}
 

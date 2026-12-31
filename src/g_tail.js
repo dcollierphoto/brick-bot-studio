@@ -1,5 +1,7 @@
-let last=performance.now(),T=0;
-function frame(n){requestAnimationFrame(frame);const dt=Math.min(.04,(n-last)/1000);last=n;T+=dt;
+/* if frames come slowly, draw a little less sharply until they do not */
+let last=performance.now(),T=0,qual=0,slowT=0,ema=16,skip=0;const PR=[1.750,1.400,1.150,.9];
+function tune(ms,n){if(!PLAY||ms>250)return;ema+=(ms-ema)*.05;slowT=ema>23?slowT+ms:0;if(slowT>1600&&qual<3){qual++;slowT=0;ema=16;R3.setPixelRatio(Math.min(devicePixelRatio||1,PR[qual]));R3.setSize(W,H,false)}skip=qual>1?(skip+1)%2:0;R3.shadowMap.autoUpdate=!skip}
+function frame(n){requestAnimationFrame(frame);const dt=Math.min(.04,(n-last)/1000);tune(n-last,n);last=n;T+=dt;
  if(PLAY){if(!$('end').open)playFrame(PLAY,dt);return}
  if(document.querySelector('dialog[open]'))return;
  if(awake>0){awake-=dt;const f=alive.stats.fly&&awake<2?Math.sin(clamp(awake/2,0,1)*Math.PI):0;pose(alive,{t:T,walk:f>.05?0:.9,fly:f,swing:(T*1.200)%1,dt});alive.root.position.y=alive.lo+f*4;body.visible=ghost.visible=false;if(awake<=0){awake=0}}

@@ -1,0 +1,8 @@
+/* keeps the game on the device so it works with no internet. New versions are picked up whenever there is a connection */
+const NAME='brick-bots-1',CORE=['./','index.html','icon.png','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'];
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(NAME).then(c=>c.addAll(CORE)))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith('brick-bots-')&&k!=NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('message',e=>e.waitUntil(caches.open(NAME).then(c=>Promise.all([c.match('index.html'),c.match(CORE[3])])).then(l=>e.ports[0]?.postMessage(l.every(Boolean)?'ready':'no'))));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!='GET')return;
+ if(u.origin==location.origin&&(r.mode=='navigate'||u.pathname.endsWith('/index.html'))){e.respondWith((async()=>{const c=await caches.open(NAME),old=await c.match('index.html');const net=fetch(r,{cache:'no-cache'}).then(async q=>{if(q.ok)await c.put('index.html',q.clone());return q});if(!old)return net;e.waitUntil(net.catch(()=>{}));return Promise.race([net.then(q=>q.ok?q:old.clone()),new Promise(f=>setTimeout(()=>f(old.clone()),4000))]).catch(()=>old)})());return}
+ if(u.origin==location.origin&&u.pathname.endsWith('icon.png')||/jsdelivr|fonts\.(googleapis|gstatic)/.test(u.host))e.respondWith(caches.open(NAME).then(async c=>{const old=await c.match(r);if(old)return old;const q=await fetch(r);if(q.ok||q.type=='opaque')c.put(r,q.clone());return q}).catch(()=>Response.error()))});

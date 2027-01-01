@@ -70,6 +70,7 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
 #powers .spec{background:var(--ink);color:#fff;border-radius:13px;padding:10px 11px;margin-top:12px;display:grid;gap:6px}.spec div{display:grid;grid-template-columns:22px 92px 1fr;gap:6px;align-items:center;font-weight:700;font-size:13px}.spec svg.i{width:20px;height:20px}.spec u{height:12px;border-radius:4px;background:#ffffff30;display:block;overflow:hidden}.spec u i{display:block;height:100%;background:var(--sun);border-radius:4px}.spec b{font-size:14px;color:var(--sun);line-height:1.2}
 #powers .tip{display:flex;gap:9px;align-items:center;margin:12px 2px;font-weight:700}#powers .tip svg.i{flex:none;width:34px;height:34px}
 #powers .none{height:100%;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;font-size:19px;padding:0 20px}#powers .none svg.i{width:80px;height:80px}
+#spin{position:fixed;left:calc((100vw - 276px)/2);bottom:76px;transform:translateX(-50%);display:flex;gap:min(150px,14vw);pointer-events:none}#spin button{width:66px;height:66px;border-radius:50%;background:#fff;box-shadow:0 5px 0 #0b2a4a40;display:grid;place-items:center;pointer-events:auto}#spin button.on{background:var(--sun)}#spin svg{width:42px;height:42px;pointer-events:none}
 #know{position:fixed;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 300px)}
 #know span{background:#fff;border-radius:10px;height:42px;padding:0 10px;display:flex;align-items:center;gap:6px;font-weight:900;font-size:17px}
 #know span.new{animation:pop .5s}
@@ -90,6 +91,7 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
  #powers{left:0;right:0;bottom:0;top:auto;width:auto;height:290px;border-radius:18px 18px 0 0}#powers .g3{grid-template-columns:repeat(5,minmax(0,1fr))}#powers .g2{grid-template-columns:repeat(4,minmax(0,1fr))}
  #tools{left:8px;top:62px;gap:4px;grid-template-columns:auto auto}#tools button{width:44px;min-height:42px;font-size:0}
  #ammo{position:absolute;right:0;top:-54px;border:0;padding:0 8px;width:210px}#ammo button{background:#fff}
+ #spin{left:50%;bottom:290px;gap:calc(100vw - 150px)}#spin button{width:54px;height:54px}#spin svg{width:34px;height:34px}.pw #spin{bottom:344px}
  #know{bottom:244px;left:8px;max-width:96vw;gap:4px}#know span{height:32px;font-size:14px;padding:0 7px}#know svg.i{width:19px;height:19px}
  .pw #know{bottom:298px}#pic{left:108px;top:62px;width:150px}
 }
@@ -98,6 +100,7 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
 <div id="build">
  <div id="tools"></div>
  <div id="know" aria-live="off"></div>
+ <div id="spin"><button data-s="-1" aria-label="Turn the robot left" title="Turn the robot left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"  aria-hidden="true"><path d="M3.500 9.500c2 6 12 8 17.500 2"/><path d="M3 15.500 3.200 9l6 2"/></svg></button><button data-s="1" aria-label="Turn the robot right" title="Turn the robot right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)" aria-hidden="true"><path d="M3.500 9.500c2 6 12 8 17.500 2"/><path d="M3 15.500 3.200 9l6 2"/></svg></button></div>
  <aside id="tray" aria-label="Parts">
   <div id="cats"></div><div id="colors"></div><div id="parts"></div><div id="ammo" hidden></div>
  </aside>
@@ -606,6 +609,8 @@ const okM=new THREE.MeshStandardMaterial({color:'#fff',transparent:true,opacity:
 const dimM=new THREE.MeshStandardMaterial({color:'#e4ecf2',roughness:.5,transparent:true,opacity:.5}),pickM=new THREE.MeshStandardMaterial({color:'#ffcd1c',emissive:'#ff9d00',emissiveIntensity:.25,roughness:.3});let picked=[];const gunM=new THREE.MeshStandardMaterial({color:'#ff9d3b',emissive:'#ff7a00',emissiveIntensity:.18,roughness:.3}),gunny=p=>GUNK.includes(job(p))||job(p)=='shield';
 const XR={leg:'blue',arm:'green',head:'yellow',body:'white',loose:'black'};
 const orbit={a:.55,e:.32,d:34,y:4.500};
+/* two buttons that always turn the robot, whatever tool is picked and however big he is */
+let spinV=0,spinKey=0;addEventListener('keyup',e=>{if(/^Arrow(Left|Right)$/.test(e.key))spinKey=0});addEventListener('blur',()=>spinKey=0);{const s=$('spin'),off=()=>{spinV=0;for(const b of s.children)b.classList.remove('on')};s.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();off();spinV=-b.dataset.s;orbit.a+=spinV*.12;b.classList.add('on');awake=0});for(const t of['pointerup','pointercancel','blur'])addEventListener(t,off);s.addEventListener('keydown',e=>{const b=e.target.closest('button');if(b&&/^(Enter| )$/.test(e.key))orbit.a-=b.dataset.s*.3})}
 function wsCam(){const small=W<=760,ox=small?0:138,oy=small?100:0;cam.fov=38;cam.setViewOffset(W,H,ox,oy,W,H);const k=orbit.d*(small?1.35*Math.max(1,.62/(W/H)):Math.max(1,1.25/(W/H)));cam.position.set(Math.sin(orbit.a)*Math.cos(orbit.e)*k,orbit.y+Math.sin(orbit.e)*k,Math.cos(orbit.a)*Math.cos(orbit.e)*k);cam.lookAt(0,orbit.y,0)}
 let gbox={},poser=null;function stand(){poser.root.position.copy(poser.O);const b=new THREE.Box3().setFromObject(poser.root,true);poser.root.position.y-=b.min.y}
 function draw(){WS.remove(body);body=new THREE.Group();poser=null;if((tool=='pose'||tool=='power'||tool=='join')&&cur.parts.length){poser=rig(solid(cur.parts));rests(poser);if(tool=='join')poser.mesh.forEach((m,i)=>{const p=poser.parts[i],me=picked.some(q=>eq(q,p));if(me||p.j)m.traverse(o=>{if(o.isMesh)o.material=me?pickM:gunM})});if(tool=='power')poser.mesh.forEach((m,i)=>{const p=poser.parts[i],j=job(p),on=JOBS[j]&&j!='none',me=picked.some(q=>same(q,p)),gn=!me&&picked[0]&&gunny(picked[0])&&gunSet().some(q=>eq(q,p));if(me||gn||!on)m.traverse(o=>{if(o.isMesh)o.material=me?pickM:gn?gunM:dimM})});body.add(poser.root);stand();WS.add(body);return}const U0=xray||cur.parts.some(p=>p.g)?understand(cur.parts):null;gbox={};cur.parts.forEach((p,i)=>{const m=partMesh(p.t,xray?XR[U0.role[i]]:p.c),h=p.g&&U0.hand?.[i];if(p.g&&h==null)return;if(p.g){const b=U0.B[h],L=gripLen(p);gbox[i]={x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,y0:b.y0*U-L+.4,y1:b.y0*U};gripAll(m,p,cur.parts,b)}else seat(m,p);body.add(m)});WS.add(body)}
@@ -728,7 +733,7 @@ $('bSound').innerHTML=ic(quiet?'mute':'sound');$('bSound').onclick=()=>{quiet=!q
 document.querySelectorAll('dialog .x').forEach(b=>{b.innerHTML=ic('x');b.onclick=()=>b.closest('dialog').close()});
 $('bUndo').onclick=()=>step(hist,fut);$('bRedo').onclick=()=>step(fut,hist);
 $('name').onchange=()=>{cur.name=$('name').value.trim()||'Robot';changed()};$('name').onkeydown=e=>{if(e.key=='Enter')e.target.blur()};
-addEventListener('keydown',e=>{if(e.target.matches('input')||mode!='build'||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k=='z'){e.preventDefault();e.shiftKey?step(fut,hist):step(hist,fut)}else if(k=='r')turn();else if(k=='m'){mir=!mir;marks()}else if(k=='x')chooseTool('erase');else if(k=='b')chooseTool('add')});
+addEventListener('keydown',e=>{if(e.target.matches('input')||mode!='build'||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k=='z'){e.preventDefault();e.shiftKey?step(fut,hist):step(hist,fut)}else if(k=='arrowleft'||k=='arrowright'){e.preventDefault();spinKey=k=='arrowleft'?1:-1}else if(k=='r')turn();else if(k=='m'){mir=!mir;marks()}else if(k=='x')chooseTool('erase');else if(k=='b')chooseTool('add')});
 
 /* move a weapon into a hand and raise that arm, or put it back where it was */
 let gun=[],gunMode='all';
@@ -989,7 +994,7 @@ class Game{
   this.bits=this.bits.filter(b=>!b.end);
   for(const p of this.puffs){p.t+=dt*p.rate;if(p.v)p.m.position.addScaledVector(p.v,dt);const k=p.t;p.m.scale.setScalar(p.s*(.35+k*.65));p.m.material.opacity=p.op*(1-k);if(k>=1){this.scene.remove(p.m);p.m.material.dispose()}}this.puffs=this.puffs.filter(p=>p.t<1);
   this.shake=Math.max(0,this.shake-dt*2);this.trails(dt);for(const f of this.flocks||[])f();this.tick?.(dt)}
- userInput(b,dt){const K=this.keys,s=this.stick;let x=s.x+(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),y=s.z+(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0);const f=V(Math.sin(this.cy),0,Math.cos(this.cy));b.in.mx=f.x*y-f.z*x;b.in.mz=f.z*y+f.x*x;b.in.use={...this.btn};const l=[...$('acts').children];l.forEach((e,i)=>{if(K[i+1])b.in.use[e.dataset.a]=1});if(K[' ']){if(b.can('jet')&&!(b.bump>0))b.in.use.jet=1;else b.in.use.jump=1}if(K.e)b.in.use.grab=1;if(K.shift||K.q)b.in.use.dodge=1;this.fireAll=!!K.f;pad(this,b);this.chase(b,dt)}
+ userInput(b,dt){const K=this.keys,s=this.stick;let kx=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0);/* exploring with a keyboard: left and right turn him, they do not run sideways */if(this.kind=='city'&&kx){const r=Math.min(2.300,b.turning()||9)*dt;this.cy-=kx*r;this.still=0;if(!(K.w||K.arrowup||K.s||K.arrowdown)&&!b.dead){const a=this.cy-b.yaw;b.yaw+=clamp(Math.atan2(Math.sin(a),Math.cos(a)),-5*dt,5*dt)}kx=0}let x=s.x+kx,y=s.z+(K.w||K.arrowup?1:0)-(K.s||K.arrowdown?1:0);const f=V(Math.sin(this.cy),0,Math.cos(this.cy));b.in.mx=f.x*y-f.z*x;b.in.mz=f.z*y+f.x*x;b.in.use={...this.btn};const l=[...$('acts').children];l.forEach((e,i)=>{if(K[i+1])b.in.use[e.dataset.a]=1});if(K[' ']){if(b.can('jet')&&!(b.bump>0))b.in.use.jet=1;else b.in.use.jump=1}if(K.e)b.in.use.grab=1;if(K.shift||K.q)b.in.use.dodge=1;this.fireAll=!!K.f;pad(this,b);this.chase(b,dt)}
  /* touch the thing you want to hit. Touch the lower left to steer. Slide to look around */
  down(e){if(!this.me||this.me.dead)return this.dg={id:e.pointerId,x:e.clientX,y:e.clientY};const t=this.under(e.clientX,e.clientY);if(e.pointerType!='mouse'&&e.clientX<W*.4&&e.clientY>H*.45&&!(t?.o))return grabStick(e,true);this.dg={id:e.pointerId,x:e.clientX,y:e.clientY,far:0};if(t)this.hunt={...t,t:6,held:e.pointerId}}
  move(e){const d=this.dg;if(d?.id==e.pointerId){const dx=e.clientX-d.x,dy=e.clientY-d.y;d.far+=Math.hypot(dx,dy);if(d.far>14&&this.hunt?.held==d.id&&!this.hunt.o)this.hunt=null;if(d.far>14||d.far==null){this.look-=dx*.006;this.tilt=clamp(this.tilt+dy*.004,-.5,.7);this.still=0}d.x=e.clientX;d.y=e.clientY}}
@@ -1557,7 +1562,7 @@ function frame(n){requestAnimationFrame(frame);const dt=Math.min(.04,(n-last)/10
  if(document.querySelector('dialog[open]'))return;
  if(awake>0){awake-=dt;const f=alive.stats.fly&&awake<2?Math.sin(clamp(awake/2,0,1)*Math.PI):0;pose(alive,{t:T,walk:f>.05?0:.9,fly:f,swing:(T*1.200)%1,dt});alive.root.position.y=alive.lo+f*4;body.visible=ghost.visible=false;if(awake<=0){awake=0}}
  if(!(awake>0)&&alive){WS.remove(alive.root);alive=null;body.visible=ghost.visible=true}
- wsCam();R3.render(WS,cam)}
+ if(spinV||spinKey){awake=0;orbit.a+=(spinV||spinKey)*dt*1.900}wsCam();R3.render(WS,cam)}
 {let id='';try{if(localStorage.bb_cap)id=localStorage.bb_last||'';localStorage.bb_cap=1}catch{}const b=bots.find(b=>b.id==id&&!b.gone&&b.parts.length)||START.find(s=>s.id==id)||START[0];tool='add';open(b);marks();trayFill();if(b.starter){awake=3;aliveOn()}
  $('match').addEventListener('close',()=>{});requestAnimationFrame(frame)}
 /* keep a copy on the device, so it plays with no internet */

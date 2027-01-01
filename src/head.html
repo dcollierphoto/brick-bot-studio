@@ -70,6 +70,7 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
 #powers .spec{background:var(--ink);color:#fff;border-radius:13px;padding:10px 11px;margin-top:12px;display:grid;gap:6px}.spec div{display:grid;grid-template-columns:22px 92px 1fr;gap:6px;align-items:center;font-weight:700;font-size:13px}.spec svg.i{width:20px;height:20px}.spec u{height:12px;border-radius:4px;background:#ffffff30;display:block;overflow:hidden}.spec u i{display:block;height:100%;background:var(--sun);border-radius:4px}.spec b{font-size:14px;color:var(--sun);line-height:1.2}
 #powers .tip{display:flex;gap:9px;align-items:center;margin:12px 2px;font-weight:700}#powers .tip svg.i{flex:none;width:34px;height:34px}
 #powers .none{height:100%;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;font-size:19px;padding:0 20px}#powers .none svg.i{width:80px;height:80px}
+#spin{position:fixed;left:calc((100vw - 276px)/2);bottom:76px;transform:translateX(-50%);display:flex;gap:min(150px,14vw);pointer-events:none}#spin button{width:66px;height:66px;border-radius:50%;background:#fff;box-shadow:0 5px 0 #0b2a4a40;display:grid;place-items:center;pointer-events:auto}#spin button.on{background:var(--sun)}#spin svg{width:42px;height:42px;pointer-events:none}
 #know{position:fixed;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 300px)}
 #know span{background:#fff;border-radius:10px;height:42px;padding:0 10px;display:flex;align-items:center;gap:6px;font-weight:900;font-size:17px}
 #know span.new{animation:pop .5s}
@@ -90,6 +91,7 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
  #powers{left:0;right:0;bottom:0;top:auto;width:auto;height:290px;border-radius:18px 18px 0 0}#powers .g3{grid-template-columns:repeat(5,minmax(0,1fr))}#powers .g2{grid-template-columns:repeat(4,minmax(0,1fr))}
  #tools{left:8px;top:62px;gap:4px;grid-template-columns:auto auto}#tools button{width:44px;min-height:42px;font-size:0}
  #ammo{position:absolute;right:0;top:-54px;border:0;padding:0 8px;width:210px}#ammo button{background:#fff}
+ #spin{left:50%;bottom:290px;gap:calc(100vw - 150px)}#spin button{width:54px;height:54px}#spin svg{width:34px;height:34px}.pw #spin{bottom:344px}
  #know{bottom:244px;left:8px;max-width:96vw;gap:4px}#know span{height:32px;font-size:14px;padding:0 7px}#know svg.i{width:19px;height:19px}
  .pw #know{bottom:298px}#pic{left:108px;top:62px;width:150px}
 }
@@ -98,6 +100,7 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
 <div id="build">
  <div id="tools"></div>
  <div id="know" aria-live="off"></div>
+ <div id="spin"><button data-s="-1" aria-label="Turn the robot left" title="Turn the robot left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"  aria-hidden="true"><path d="M3.500 9.500c2 6 12 8 17.500 2"/><path d="M3 15.500 3.200 9l6 2"/></svg></button><button data-s="1" aria-label="Turn the robot right" title="Turn the robot right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)" aria-hidden="true"><path d="M3.500 9.500c2 6 12 8 17.500 2"/><path d="M3 15.500 3.200 9l6 2"/></svg></button></div>
  <aside id="tray" aria-label="Parts">
   <div id="cats"></div><div id="colors"></div><div id="parts"></div><div id="ammo" hidden></div>
  </aside>

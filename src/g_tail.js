@@ -6,7 +6,7 @@ function frame(n){requestAnimationFrame(frame);const dt=Math.min(.04,(n-last)/10
  if(document.querySelector('dialog[open]'))return;
  if(awake>0){awake-=dt;const f=alive.stats.fly&&awake<2?Math.sin(clamp(awake/2,0,1)*Math.PI):0;pose(alive,{t:T,walk:f>.05?0:.9,fly:f,swing:(T*1.200)%1,dt});alive.root.position.y=alive.lo+f*4;body.visible=ghost.visible=false;if(awake<=0){awake=0}}
  if(!(awake>0)&&alive){WS.remove(alive.root);alive=null;body.visible=ghost.visible=true}
- wsCam();R3.render(WS,cam)}
+ if(spinV||spinKey){awake=0;orbit.a+=(spinV||spinKey)*dt*1.900}wsCam();R3.render(WS,cam)}
 {let id='';try{if(localStorage.bb_cap)id=localStorage.bb_last||'';localStorage.bb_cap=1}catch{}const b=bots.find(b=>b.id==id&&!b.gone&&b.parts.length)||START.find(s=>s.id==id)||START[0];tool='add';open(b);marks();trayFill();if(b.starter){awake=3;aliveOn()}
  $('match').addEventListener('close',()=>{});requestAnimationFrame(frame)}
 /* keep a copy on the device, so it plays with no internet */

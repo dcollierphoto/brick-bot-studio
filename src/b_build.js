@@ -35,8 +35,17 @@ const studG=n=>{const a=new THREE.CylinderGeometry(.3,.3,.2,n,1,true).toNonIndex
 function plate(scene,w,d,c,y=0){const b=new THREE.Mesh(new THREE.BoxGeometry(w,.4,d),rich(std(c,{roughness:.36})));b.position.y=y-.2;b.receiveShadow=true;scene.add(b);const im=new THREE.InstancedMesh(studGeo,b.material,w*d),m=new THREE.Matrix4();let i=0;for(let x=0;x<w;x++)for(let z=0;z<d;z++)im.setMatrixAt(i++,m.makeTranslation(x-w/2+.5,y+.1,z-d/2+.5));im.receiveShadow=true;scene.add(im);return im}
 const cam=new THREE.PerspectiveCamera(38,1,.3,700);
 let W=1,H=1;
-function size(){W=innerWidth;H=innerHeight;R3.setPixelRatio(Math.min(devicePixelRatio||1,1.75));R3.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
+function size(){W=document.documentElement.clientWidth||innerWidth;H=document.documentElement.clientHeight||innerHeight;R3.setPixelRatio(Math.min(devicePixelRatio||1,1.75));R3.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
+/* the page itself must never zoom. If it somehow is zoomed, pinching is allowed again so you can always get back */
+{const VV=window.visualViewport,zoomed=()=>!!VV&&VV.scale>1.02,stop=e=>{if(!zoomed()&&e.cancelable)e.preventDefault()},hard={passive:false};
+ for(const t of['gesturestart','gesturechange'])document.addEventListener(t,stop,hard);
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)stop(e)},hard);document.addEventListener('dblclick',stop,hard);
+ addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},hard);
+ const look=()=>{const z=zoomed();document.documentElement.classList.toggle('zoomed',z);if(z){const m=document.querySelector('meta[name=viewport]'),c=m.content;m.content=c+',minimum-scale=1';setTimeout(()=>m.content=c,60)}};
+ VV?.addEventListener('resize',look);look();
+ addEventListener('orientationchange',()=>{for(const t of[150,500,1000])setTimeout(size,t)});
+ document.addEventListener('focusout',()=>setTimeout(()=>{scrollTo(0,0);size()},120))}
 
 /* pictures of parts and robots, taken with the same renderer */
 const shotScene=new THREE.Scene();light(shotScene,20);const shotCam=new THREE.PerspectiveCamera(26,1,.1,200),tmpC=document.createElement('canvas');

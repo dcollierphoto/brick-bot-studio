@@ -9,10 +9,12 @@
 <style>
 :root{--ink:#14284b;--sky:#36a9e8;--red:#e3262e;--sun:#ffcd1c;--panel:#fff;--line:#d5e3ee;--soft:#eaf4fb}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+/* iPads ignore "no zoom" in the line above, so every touch rule says it too: no pinching, lists only slide */
+*{touch-action:none}#powers,#powers *,dialog,dialog *{touch-action:pan-y}html.zoomed,html.zoomed *{touch-action:pan-x pan-y pinch-zoom!important}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:var(--sky);color:var(--ink);color-scheme:light;font:500 16px/1.3 Rubik,"Arial Rounded MT Bold",Arial,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 [hidden]{display:none!important}
@@ -54,7 +56,7 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
 #colors button{width:35px;height:31px;border-radius:9px;box-shadow:inset 0 -4px 0 #0002,inset 0 0 0 1px #0002}
 #colors button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:-1px}
 #parts{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:8px 10px 14px;align-content:start;background:var(--soft);touch-action:pan-y;overscroll-behavior:contain}
-#parts button{background:#fff;border-radius:12px;padding:2px 2px 7px;font-size:14px;font-weight:700;touch-action:pan-y;display:grid;justify-items:center}
+#parts *{touch-action:pan-y}#parts button{background:#fff;border-radius:12px;padding:2px 2px 7px;font-size:14px;font-weight:700;touch-action:pan-y;display:grid;justify-items:center}
 #parts button[aria-pressed=true]{box-shadow:0 0 0 4px var(--sun)}
 #parts img{width:92px;height:78px;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
 #ammo{display:flex;gap:6px;padding:8px 10px;align-items:center;border-top:2px solid var(--line)}
@@ -83,8 +85,8 @@ svg.i{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-
  #top{gap:5px;left:8px;right:8px}#name{flex:1;width:auto;font-size:16px;padding:0 8px}#modes{margin:0}#modes button{padding:0 11px}#modes button span,#bRedo,#bSound{display:none}
  .key{min-width:44px;min-height:44px}#name{height:44px}
  #tray{left:0;right:0;bottom:0;top:auto;width:auto;height:236px;border-radius:18px 18px 0 0}
- #cats{padding:8px 10px 6px}#cats button{height:42px}#colors{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:7px}#colors button{flex:none}
- #parts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:92px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:7px 10px}#parts button{touch-action:pan-x;font-size:13px}#parts img{height:60px;width:80px}
+ #cats{padding:8px 10px 6px}#cats button{height:42px}#colors,#colors *{touch-action:pan-x}#colors{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:7px}#colors button{flex:none}
+ #parts{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:92px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:7px 10px}#parts *{touch-action:pan-x}#parts button{touch-action:pan-x;font-size:13px}#parts img{height:60px;width:80px}
  #powers{left:0;right:0;bottom:0;top:auto;width:auto;height:290px;border-radius:18px 18px 0 0}#powers .g3{grid-template-columns:repeat(5,minmax(0,1fr))}#powers .g2{grid-template-columns:repeat(4,minmax(0,1fr))}
  #tools{left:8px;top:62px;gap:4px;grid-template-columns:auto auto}#tools button{width:44px;min-height:42px;font-size:0}
  #ammo{position:absolute;right:0;top:-54px;border:0;padding:0 8px;width:210px}#ammo button{background:#fff}
@@ -551,8 +553,17 @@ const studG=n=>{const a=new THREE.CylinderGeometry(.3,.3,.2,n,1,true).toNonIndex
 function plate(scene,w,d,c,y=0){const b=new THREE.Mesh(new THREE.BoxGeometry(w,.4,d),rich(std(c,{roughness:.36})));b.position.y=y-.2;b.receiveShadow=true;scene.add(b);const im=new THREE.InstancedMesh(studGeo,b.material,w*d),m=new THREE.Matrix4();let i=0;for(let x=0;x<w;x++)for(let z=0;z<d;z++)im.setMatrixAt(i++,m.makeTranslation(x-w/2+.5,y+.1,z-d/2+.5));im.receiveShadow=true;scene.add(im);return im}
 const cam=new THREE.PerspectiveCamera(38,1,.3,700);
 let W=1,H=1;
-function size(){W=innerWidth;H=innerHeight;R3.setPixelRatio(Math.min(devicePixelRatio||1,1.75));R3.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
+function size(){W=document.documentElement.clientWidth||innerWidth;H=document.documentElement.clientHeight||innerHeight;R3.setPixelRatio(Math.min(devicePixelRatio||1,1.75));R3.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
+/* the page itself must never zoom. If it somehow is zoomed, pinching is allowed again so you can always get back */
+{const VV=window.visualViewport,zoomed=()=>!!VV&&VV.scale>1.02,stop=e=>{if(!zoomed()&&e.cancelable)e.preventDefault()},hard={passive:false};
+ for(const t of['gesturestart','gesturechange'])document.addEventListener(t,stop,hard);
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)stop(e)},hard);document.addEventListener('dblclick',stop,hard);
+ addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},hard);
+ const look=()=>{const z=zoomed();document.documentElement.classList.toggle('zoomed',z);if(z){const m=document.querySelector('meta[name=viewport]'),c=m.content;m.content=c+',minimum-scale=1';setTimeout(()=>m.content=c,60)}};
+ VV?.addEventListener('resize',look);look();
+ addEventListener('orientationchange',()=>{for(const t of[150,500,1000])setTimeout(size,t)});
+ document.addEventListener('focusout',()=>setTimeout(()=>{scrollTo(0,0);size()},120))}
 
 /* pictures of parts and robots, taken with the same renderer */
 const shotScene=new THREE.Scene();light(shotScene,20);const shotCam=new THREE.PerspectiveCamera(26,1,.1,200),tmpC=document.createElement('canvas');
